@@ -1,0 +1,18 @@
+# Decisions log
+
+| # | Date | Decision | Reason |
+|---|------|----------|--------|
+| D1 | 2026-12-03 | Python 3.13 venv (via `py -3.13`) although 3.14 is the default | Django 5.2 LTS and psycopg binary wheels are best supported on 3.13. |
+| D2 | 2026-12-03 | Django 5.2 LTS | Current 5.x LTS line, as requested. |
+| D3 | 2026-12-03 | **Role is a model** (`accounts.Role`, primary key = `code`, plus name, description), seeded with the six roles by a data migration; `User.role` is a FK to it | PDF §5 lists Role as an entity. Using the code as PK means `user.role_id == "notary"` without a join, so permission checks stay cheap. Roles are global reference data (not tenant-owned). |
+| D4 | 2026-12-03 | "Receptionist / case assistant" actor (PDF §2) maps to role code `assistant` | Matches the role list in the instructions. |
+| D5 | 2026-12-03 | Added `django-filter` dependency | Needed for the audit-event filters (action, actor, object_type, date range) and later list filtering. |
+| D6 | 2026-12-03 | Extra entities beyond PDF §5: Invitation, Availability, JournalSequence, TaskComment, DocumentRequest | Required by page-2 features (invitation, availability, sequential journal reference, task comments, requested uploads). |
+| D7 | 2026-12-03 | Routers use optional trailing slash | PDF §6 paths have no trailing slash; Django convention uses one. Both work. |
+| D8 | 2026-12-03 | Platform admin users have `tenant = NULL` | They operate across tenants. All other roles require a tenant. |
+| D9 | 2026-12-03 | Password-reset uses Django's `default_token_generator` + uid; email backend = console in dev | No real SMTP for the assessment. |
+| D10 | 2026-12-03 | Client self-registration: `POST /api/auth/register` with `tenant_slug`; creates User(role=client) + linked `clients.Client` record (linked in Part 2 once clients app exists — Phase 2 adds the FK `Client.portal_user`) | Portal users must be bound to one firm. |
+| D11 | 2026-12-03 | Audit CSV export at `GET /api/audit-events/export` (same filters) | "Export a basic operational report" (A8). |
+| D12 | 2026-12-03 | Appointment double-booking prevention: PostgreSQL `ExclusionConstraint` (btree_gist) on (notary =, tstzrange(start_at,end_at) &&) where status in confirmed/rescheduled | A1 requires no double-booking; enforce at DB level, not just in code. |
+| D13 | 2026-12-03 | Journal immutability enforced twice: model `save()`/`delete()` guards + PostgreSQL trigger blocking UPDATE/DELETE | A3: "cannot be silently edited or deleted", even via raw SQL/queryset `.update()`. |
+| D14 | 2026-12-03 | Common `TenantOwnedModel` gives every business model `tenant`, `created_at`, `updated_at`; child rows (e.g. InvoiceLine, MatterParty) also carry tenant | Uniform isolation filtering, per PDF §5 "tenant ownership where relevant". |
