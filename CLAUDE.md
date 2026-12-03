@@ -82,3 +82,13 @@ docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md
 - Status fields use `models.TextChoices`. State transitions happen in service functions / viewset actions, never by free PATCH of status.
 - Tests: pytest + pytest-django (`backend/pytest.ini`). Git: commit per phase, conventional commit messages.
 - Record any ambiguity resolution in `docs/DECISIONS.md`; anything requiring the DB or the owner's action in `docs/SETUP_TODO.md`.
+
+## Demo data, docs & deployment (Part 3)
+- `manage.py seed_demo` / `reset_demo --yes [--reseed]` (core/demo_seed.py, core/demo_reset.py). Password `Demo@12345`.
+  Reset needs `ALLOW_DEMO_RESET=True`; it uses the transaction-local journal-trigger bypass (DECISIONS D54) — never add
+  other bypasses. Accounts & video stories: `docs/DEMO_ACCOUNTS.md`.
+- Revenue in reports only for platform_admin, firm_admin, lawyer (D53).
+- API docs: regenerate `docs/openapi.yaml` (`manage.py spectacular --file ../docs/openapi.yaml --validate`) and
+  `docs/postman_collection.json` (`python scripts/make_postman.py`) after API changes.
+- Deployment: `deploy/` + `docs/DEPLOYMENT.md` (Ubuntu 24.04, `setup_server.sh` idempotent). Shell scripts must stay LF
+  (`.gitattributes`). CI: `.github/workflows/tests.yml`.

@@ -1,7 +1,7 @@
 # Requirements traceability (source: docs/assignment.pdf)
 
 Status legend: `todo` · `models` · `api` (endpoint done) · `api+tested` (endpoint + automated test on PostgreSQL) · `ui` · `done`.
-Updated end of Part 2 (2026-12-03): 38 tests passing. Test column = planned names; actual tests: `backend/tests/test_scenarios.py` (test_scenario_1..8), `test_security.py`, `test_auth.py`. Frontend column = Part 3.
+Updated end of Part 3 (2026-12-03): 41 tests passing; demo data, API docs, deployment files, CI and README done. Frontend screens (S-1..S-6) remain. Test column = planned names; actual tests: `backend/tests/test_scenarios.py` (test_scenario_1..8), `test_security.py`, `test_auth.py`. Frontend column = next part (frontend).
 Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = frontend + deployment.
 
 ## §2 Actors and permissions
@@ -46,7 +46,7 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | F-12 | p2 Tasks & workflow | Assignment, priority, due date, comments, review steps, completion checks | MatterTask(requires_review, reviewer), TaskComment | Task board | test_tasks | api+tested |
 | F-13 | p2 Fees & invoicing | Pricing, invoices, discounts/tax, receipts, payment status, refunds | Service(base_price, tax_rate), Invoice, InvoiceLine, Payment(kind refund) | Invoices | test_invoices | api+tested |
 | F-14 | p2 Client portal & comms | Status timeline, secure messages, requested uploads, notifications, downloads | Message, Notification, DocumentRequest, AuditEvent timeline | Client portal | test_portal | api+tested |
-| F-15 | p2 Reports & dashboards | Appointments, pending verification, matters, revenue, overdue tasks, notarial volume, exports | /api/reports/overview (+ CSV) | Dashboards/reports | test_reports | api+tested |
+| F-15 | p2 Reports & dashboards | Appointments, pending verification, matters, revenue, overdue tasks, notarial volume, exports | /api/reports/overview (+ CSV) | Dashboards/reports | test_reports | api+tested (revenue restricted D53) |
 | F-16 | p2 Security & audit | Object-level permissions, HTTPS, validation, rate limits, activity logs, backups | permissions, throttling, AuditEvent, /api/audit-events, deploy/backup | Audit screen | test_audit | api+tested |
 
 ## §4 Required prototype screens
@@ -120,15 +120,15 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | SEC-7 | §7 | Validation + structured error responses | core.exceptions handler | error toasts | test_errors | api+tested |
 | SEC-8 | §7 | .env.example (no secrets) | backend/.env.example | frontend/.env.example | — | done |
 | SEC-9 | §7 | Migrations | */migrations | — | — | done (migrations applied) |
-| SEC-10 | §7 | Seed data | management command seed_demo | — | — | todo (Part 3) |
-| SEC-11 | §7 | Nginx config, Gunicorn service/container | deploy/ | — | — | todo (Part 3) |
-| SEC-12 | §7 | HTTPS instructions, backup/restore, deployment guide | docs/DEPLOYMENT.md, deploy/backup.sh | — | — | todo (Part 3) |
+| SEC-10 | §7 | Seed data | management command seed_demo | — | — | done (seed_demo / reset_demo, tested) |
+| SEC-11 | §7 | Nginx config, Gunicorn service/container | deploy/ | — | — | done (deploy/nginx, gunicorn, systemd) |
+| SEC-12 | §7 | HTTPS instructions, backup/restore, deployment guide | docs/DEPLOYMENT.md, deploy/backup.sh | — | — | done (docs/DEPLOYMENT.md, backup.sh/restore.sh) |
 
 ## §8 Integration boundary
 | ID | PDF section | Requirement | Backend | Frontend | Test | Status |
 |----|-------------|-------------|---------|----------|------|--------|
 | INT-1 | §8 | Mock adapters for identity, SMS, payments, e-signature, RON — clearly labeled | core/adapters/* (is_demo=True) | "DEMO" badges | test_adapters | api+tested |
-| INT-2 | §8 | No real national IDs / confidential documents in demo data | synthetic seed (DEMO-ID-xxxx), id_number_masked | — | — | todo (seed, Part 3) |
+| INT-2 | §8 | No real national IDs / confidential documents in demo data | synthetic seed (DEMO-ID-xxxx), id_number_masked | — | — | done (synthetic DEMO-ID-xxxx, @example.com, generated PDFs) |
 
 ## §9 Acceptance scenarios
 | ID | PDF section | Requirement | Backend | Frontend | Test | Status |
@@ -146,9 +146,9 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | ID | PDF section | Requirement | Backend | Frontend | Test | Status |
 |----|-------------|-------------|---------|----------|------|--------|
 | SUB-1 | §10 | Repo with separate frontend/backend folders + meaningful commits | backend/, frontend/, git | — | — | done (history clean, PDF purged) |
-| SUB-2 | §10 | README: architecture, setup, demo credentials, run commands, deployment | README.md | — | — | todo (Part 3) |
-| SUB-3 | §10 | PostgreSQL schema/migrations + realistic synthetic seed | migrations, seed_demo | — | — | done (migrations applied) |
-| SUB-4 | §10 | OpenAPI/Swagger or Postman collection with auth examples | drf-spectacular /api/docs/ | — | — | api (Swagger /api/docs/) |
-| SUB-5 | §10 | UI screenshots / clickable prototype + 5-10 min demo recording | — | screenshots | — | todo (owner, Part 3) |
-| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | api+tested |
-| SUB-7 | §10 | Nginx config, environment template, evidence of running deployment | deploy/ | — | — | todo (Part 3) |
+| SUB-2 | §10 | README: architecture, setup, demo credentials, run commands, deployment | README.md | — | — | done (README.md) |
+| SUB-3 | §10 | PostgreSQL schema/migrations + realistic synthetic seed | migrations, seed_demo | — | — | done (migrations + seed_demo) |
+| SUB-4 | §10 | OpenAPI/Swagger or Postman collection with auth examples | drf-spectacular /api/docs/ | — | — | done (Swagger /api/docs/, docs/openapi.yaml, docs/postman_collection.json) |
+| SUB-5 | §10 | UI screenshots / clickable prototype + 5-10 min demo recording | — | screenshots | — | todo (frontend + recording) |
+| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | done (41 tests + GitHub Actions) |
+| SUB-7 | §10 | Nginx config, environment template, evidence of running deployment | deploy/ | — | — | files done; running deployment evidence todo (owner) |
