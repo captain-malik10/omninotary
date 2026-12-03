@@ -37,6 +37,13 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "audit",
+    "clients",
+    "scheduling",
+    "notary",
+    "matters",
+    "documents",
+    "billing",
+    "comms",
 ]
 
 MIDDLEWARE = [
