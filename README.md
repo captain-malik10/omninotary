@@ -1,0 +1,126 @@
+# OmniNotary & Legal Services — OmniTeckno Full-Stack Developer Challenge (Project 17)
+
+A secure, multi-tenant platform for notary offices, law firms and their clients. It covers appointments, identity checks,
+documents and templates, notarial acts with an append-only journal, legal matters (conflict checks, tasks, deadlines,
+approvals), invoicing and payments in test mode, a client portal with secure messaging, reports, and a full audit trail.
+
+> **Assessment build:** every external integration is a clearly labelled **mock** (identity verification, SMS, payments,
+> e-signature). **No legal validity is claimed** for any notarization, signature or document.
+
+[![tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser<br/>React SPA] -->|HTTPS| N[Nginx<br/>TLS · security headers · gzip]
+    N -->|/ → frontend/dist<br/>SPA fallback| S[(Static build)]
+    N -->|/static/| ST[(Django static)]
+    N -->|/api/ · /admin/<br/>unix socket| G[Gunicorn]
+    G --> D[Django 5.2 + DRF<br/>services · tenant mixin · JWT]
+    D --> P[(PostgreSQL<br/>btree_gist · exclusion constraint<br/>journal triggers)]
+    D --> M[(Private media<br/>signed 5-min links only)]
+    D -.mock adapters.-> X[Identity · SMS · Payment · e-Signature<br/>DEMO / TEST MODE]
+    T[systemd timer] -->|hourly| R[send_reminders]
+```
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React + Vite + Tailwind *(Part 4 — not built yet; placeholder page is served)* |
+| API | Python 3.13, Django 5.2 LTS, Django REST Framework, simplejwt (+ blacklist), drf-spectacular, django-filter, django-cors-headers, django-environ |
+| Database | PostgreSQL 16/18 (ArrayField, GIN index, `btree_gist` exclusion constraint, PL/pgSQL triggers) |
+| Documents | ReportLab (watermarked PDFs), sha256-hashed immutable versions |
+| Tests / CI | pytest + pytest-django on real PostgreSQL, GitHub Actions |
+| Deployment | Ubuntu 24.04, Nginx, Gunicorn (systemd), Let's Encrypt (certbot), DuckDNS |
+
+Repository layout: `backend/` (Django), `frontend/` (React, upcoming), `deploy/` (nginx, gunicorn, systemd, scripts),
+`docs/`. Conventions and architecture rules are in [CLAUDE.md](CLAUDE.md), and all decisions are in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Features mapped to the brief
+
+| Brief section | Implementation |
+|---------------|----------------|
+| Authentication & tenancy | JWT login/refresh/logout (blacklist), client self-registration by firm slug, invitations, password reset, 6 roles, shared-schema tenancy |
+| Client intake & profiles | Individual and business clients, contacts, consents, identification status synced from the latest identity check, linked matters |
+| Appointments & calendar | Availability windows, free-slot search, booking (staff, portal, public form), transition map (confirm, reschedule, cancel, reject, return for evidence), double-booking protection, hourly reminders |
+| Notary service catalog | Affidavit, acknowledgment, certified copy, witnessing, plus configurable local types with price, tax, duration, required documents and modes |
+| Identity verification | Evidence upload, masked ID numbers, review (verify/reject with reason), reviewer and time, expiry from jurisdiction settings, demo simulation |
+| Document management | Validated upload (type, magic bytes, 10 MB), tags, folders, search, immutable versions with sha256, inline preview and download via 5-minute signed URLs, sensitive-file rules |
+| Notarial act journal | Sequential `NJ-YYYY-000001` per firm, act type, parties, timestamps, location, notary, evidence snapshot, correction entries, DB-level immutability |
+| Templates | `{{field}}` placeholders, render, review/approval, final PDF export watermarked "DEMO — not a legally valid notarization" |
+| Signature / seal records | Demo e-signature vs wet-ink and seal metadata; `legally_compliant` is false by default and enforced by a DB constraint for demo signatures |
+| Legal matters | `MAT-YYYY-0001`, category, client, responsible lawyer, team, notes, intake → conflict check → open → review → close → archive |
+| Conflicts & deadlines | Conflict search across clients and parties, resolution notes, deadlines with reminders |
+| Tasks & workflow | Assignment, priority (urgent > high > medium > low), due dates, comments, review step, restricted tasks |
+| Fees, invoices & payments | `INV-YYYY-0001`, server-side discounts and tax, issue, pay (test mode), receipts (PDF), partial payments, refunds, void |
+| Client portal & communication | `/api/portal/*`: bookings, matters, invoices plus payment, downloads, requested uploads, secure messages (internal notes hidden), notifications, status timeline |
+| Reports & dashboards | `/api/reports/overview` (appointments, pending verifications, matters, revenue, overdue tasks, notarial volume, workload, alerts) plus CSV export; revenue only for admins and lawyers |
+| Security & audit | Object-level and tenant permissions, throttling, structured errors, audit log with filters and CSV export, HTTPS deployment, backups |
+
+Acceptance scenarios A1–A8 from §9 are automated tests (`backend/tests/test_scenarios.py`). Full traceability: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
+## Security & tenant isolation
+- **Reads:** every queryset is filtered by the user's tenant (`TenantScopedViewSetMixin`), and clients only see their own records.
+- **Writes:** serializers reject foreign keys that belong to another firm (`TenantModelSerializer`).
+- **Permissions:** role classes (`IsFirmAdmin`, `IsNotary`, `IsLawyer`, `IsStaff`, `IsClient`, `HasAnyRole`) are set per action, with object-level tenant checks.
+- **Business rules:** blocked actions return 409 with **every** missing item. For example, completing an act needs a verified, unexpired identity, the assigned notary and every required document.
+- **Database guarantees:** an exclusion constraint prevents double-booking, and a trigger makes the notary journal append-only.
+- **Files:** uploads are checked against the real content, media is never public, and download links expire after 5 minutes and re-check permissions.
+- **Platform:** JWT with refresh rotation and blacklist, throttling (stricter on login and public forms), a structured error format `{"error": {"code", "message", "details"}}`, secure cookies and HSTS in production, CSP and security headers in Nginx, and an audit event for every state change.
+
+## Run locally (Windows / PowerShell)
+```powershell
+cd backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env                      # then set SECRET_KEY
+powershell -ExecutionPolicy Bypass -File scripts\setup_db.ps1   # creates role/db/btree_gist, writes DB_PASSWORD, migrates
+.\.venv\Scripts\python.exe manage.py seed_demo   # synthetic demo data
+.\.venv\Scripts\python.exe manage.py runserver   # http://127.0.0.1:8000/api/docs/
+```
+On Linux/macOS, use `python3 -m venv .venv`, create the database as in `deploy/scripts/setup_server.sh` (step 5), and run `python manage.py migrate`.
+
+**Frontend:** placeholder. The React (Vite + Tailwind) app will live in `frontend/` (`npm install && npm run dev`).
+
+## Demo accounts
+Every demo account uses the password **`Demo@12345`**. The two tenants are *Benadir Notary & Law Chambers* and *Horizon Legal Partners*. Accounts and the video click paths (Story A: notary, Story B: legal) are in
+**[docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md)**. Reset with `manage.py reset_demo --yes --reseed` (needs `ALLOW_DEMO_RESET=True`).
+
+## Tests
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest        # 41 tests, real PostgreSQL (rollback transactions only)
+```
+- **Coverage:** scenarios A1–A8, authentication and error format, tenant isolation, role permissions, upload limits, journal immutability at database level, the exclusion constraint, signed-URL expiry, reminders, the public endpoints, revenue visibility and demo seed/reset.
+- **CI:** [.github/workflows/tests.yml](.github/workflows/tests.yml) runs on every push against PostgreSQL 16.
+
+## API documentation
+- **Swagger UI:** `/api/docs/` (schema at `/api/schema/`). An exported copy is at [docs/openapi.yaml](docs/openapi.yaml).
+- **Postman:** import [docs/postman_collection.json](docs/postman_collection.json), set `{{baseUrl}}` and run **Auth → Login**. The token is stored automatically, and the collection includes every PDF §6 path.
+
+## Deployment
+See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers an Ubuntu 24.04 VPS, a DuckDNS domain, one idempotent `deploy/scripts/setup_server.sh`, Let's Encrypt, updates, backups and restore, and troubleshooting.
+The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md](docs/DATABASE.md)**.
+
+## Limitations & mock integrations
+- **Identity verification:** simulated by `DemoIdentityAdapter`, which accepts only synthetic `DEMO-ID-*` numbers. Manual review is the real workflow. Only masked ID numbers are stored.
+- **SMS:** `DemoSMSAdapter` only logs. Notifications are flagged `is_demo` and the channel `sms_demo`.
+- **Payments:** `DemoPaymentAdapter` runs in **test mode**, so no money moves. Every payment has `provider="DEMO"` and `is_test_mode=true`, and receipts are watermarked.
+- **E-signature and remote notarization:** `DemoESignatureAdapter` only produces a reference. `remote_demo` mode is **not** remote online notarization. Signature records are `legally_compliant=false`.
+- **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
+- **Email:** console backend; reset and invitation links are printed to the log.
+- **Incomplete:**
+  - The **React frontend** (the PDF §4 screens) is not built yet; the API serves every screen's data.
+  - No live deployment yet: the deployment files are ready, but a running server, screenshots and the demo video are still to be done.
+- **Demo data** is fully synthetic. No real people, national IDs or legal documents are included.
+
+## Screenshots
+*Placeholder — screenshots of the public directory, dashboards, notary and lawyer workbenches and the client portal will be added once the frontend is built.*
+
+| Screen | Image |
+|--------|-------|
+| Public service directory & request form | _todo_ |
+| Firm admin dashboard | _todo_ |
+| Notary workbench | _todo_ |
+| Lawyer workbench | _todo_ |
+| Client portal | _todo_ |

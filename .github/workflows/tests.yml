@@ -73,7 +73,7 @@ jobs:
         run: python -m pytest -q --junitxml=pytest-report.xml
 
       - name: OpenAPI schema validates
-        run: python manage.py spectacular --file /tmp/openapi.yaml --validate --fail-on-warn || python manage.py spectacular --file /tmp/openapi.yaml --validate
+        run: python manage.py spectacular --file /tmp/openapi.yaml --validate
 
       - uses: actions/upload-artifact@v4
         if: always()
