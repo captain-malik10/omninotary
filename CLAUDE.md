@@ -1,6 +1,7 @@
 # OmniNotary & Legal Services — project memory
 
-**Source of truth: `docs/assignment.pdf`** (OmniTeckno Project 17). When in doubt, re-read it. Entity names follow PDF §5, API paths follow PDF §6.
+**Source of truth: `docs/assignment.pdf`** (OmniTeckno Project 17). When in doubt, re-read it.
+**The PDF is confidential and LOCAL-ONLY:** it is git-ignored and was purged from history. Never `git add -f` it, never quote it wholesale into committed files. The repo will be public. Entity names follow PDF §5, API paths follow PDF §6.
 Requirement traceability: `docs/REQUIREMENTS.md`. Decisions log: `docs/DECISIONS.md`. Pending manual steps: `docs/SETUP_TODO.md`. Status: `docs/PROGRESS_REPORT.md`.
 
 ## Summary

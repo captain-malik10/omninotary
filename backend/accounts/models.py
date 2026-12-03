@@ -38,9 +38,9 @@ class Tenant(TimeStampedModel):
     is_active = models.BooleanField(default=True)
     jurisdiction_settings = models.JSONField(
         default=dict, blank=True,
-        help_text="Jurisdiction-dependent rules: e.g. {'country': 'KE', 'remote_notarization_allowed': false, "
+        help_text="Jurisdiction-dependent rules: e.g. {'country': 'SO', 'remote_notarization_allowed': false, "
                   "'esignature_legally_recognised': false, 'journal_retention_years': 10, "
-                  "'identity_check_validity_days': 365, 'currency': 'KES', 'default_tax_rate': 16}",
+                  "'identity_check_validity_days': 365, 'currency': 'USD', 'default_tax_rate': 0}",
     )
 
     class Meta:
@@ -54,7 +54,7 @@ class Office(TenantOwnedModel):
     tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name="offices")
     name = models.CharField(max_length=200)
     address = models.TextField(blank=True)
-    timezone = models.CharField(max_length=64, default="Africa/Nairobi")
+    timezone = models.CharField(max_length=64, default="Africa/Mogadishu")
     is_active = models.BooleanField(default=True)
 
     class Meta:

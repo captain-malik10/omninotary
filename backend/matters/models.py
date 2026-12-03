@@ -117,6 +117,9 @@ class MatterTask(TenantOwnedModel):
     assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                  related_name="assigned_tasks")
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
+    priority_rank = models.PositiveSmallIntegerField(
+        default=2, editable=False, db_index=True, help_text="urgent=4 > high=3 > medium=2 > low=1 (derived)."
+    )
     due_date = models.DateField(null=True, blank=True, db_index=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TODO, db_index=True)
     is_restricted = models.BooleanField(default=False, help_text="Assistants may not update restricted tasks.")
@@ -128,12 +131,20 @@ class MatterTask(TenantOwnedModel):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                    related_name="+")
 
+    PRIORITY_RANK = {"low": 1, "medium": 2, "high": 3, "urgent": 4}
+
     class Meta:
-        ordering = ["due_date", "-priority"]
+        ordering = ["-priority_rank", models.F("due_date").asc(nulls_last=True), "id"]
         indexes = [models.Index(fields=["tenant", "status", "due_date"])]
 
     def __str__(self):
         return self.title
+
+    def save(self, *args, **kwargs):
+        self.priority_rank = self.PRIORITY_RANK.get(self.priority, 2)
+        if "update_fields" in kwargs and kwargs["update_fields"] is not None and "priority" in kwargs["update_fields"]:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"priority_rank"}
+        super().save(*args, **kwargs)
 
 
 class TaskComment(TenantOwnedModel):

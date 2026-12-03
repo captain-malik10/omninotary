@@ -25,7 +25,7 @@ class Invoice(TenantOwnedModel):
     appointment = models.ForeignKey("scheduling.Appointment", on_delete=models.PROTECT, null=True, blank=True,
                                     related_name="invoices")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
-    currency = models.CharField(max_length=3, default="KES")
+    currency = models.CharField(max_length=3, default="USD")
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=ZERO)
     discount_total = models.DecimalField(max_digits=12, decimal_places=2, default=ZERO)
     tax_total = models.DecimalField(max_digits=12, decimal_places=2, default=ZERO)

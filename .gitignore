@@ -12,3 +12,6 @@ dist/
 .DS_Store
 .vscode/
 .idea/
+
+# Confidential assessment brief - local only, never commit
+docs/assignment.pdf
