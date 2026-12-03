@@ -26,7 +26,23 @@ def _scoped(qs, tenant_id):
     return qs.filter(tenant_id=tenant_id) if tenant_id else qs
 
 
-def overview(tenant_id=None, date_from=None, date_to=None):
+REVENUE_ROLES = (roles.PLATFORM_ADMIN, roles.FIRM_ADMIN, roles.LAWYER)
+
+
+def can_see_revenue(user):
+    return getattr(user, "role_id", None) in REVENUE_ROLES
+
+
+def overview(tenant_id=None, date_from=None, date_to=None, include_revenue=True):
+    """Dashboard metrics. Revenue is included only for platform_admin, firm_admin and lawyer (DECISIONS D53)."""
+    data = _overview(tenant_id, date_from, date_to)
+    data["revenue_visible"] = include_revenue
+    if not include_revenue:
+        data.pop("revenue", None)
+    return data
+
+
+def _overview(tenant_id=None, date_from=None, date_to=None):
     """Dashboard metrics for one tenant (or all tenants for platform_admin when tenant_id is None)."""
     start, end = _range(date_from, date_to)
     today = timezone.localdate()
@@ -110,8 +126,9 @@ def export_rows(data):
     rows.append(("identity", "pending_verifications", data["pending_verifications"]))
     for k, v in data["matters"]["by_status"].items():
         rows.append(("matters", k, v))
-    for k in ("paid", "refunded", "net"):
-        rows.append(("revenue", f"{k}_{data['revenue']['currency']}", data["revenue"][k]))
+    if "revenue" in data:
+        for k in ("paid", "refunded", "net"):
+            rows.append(("revenue", f"{k}_{data['revenue']['currency']}", data["revenue"][k]))
     rows.append(("tasks", "overdue", data["overdue_tasks"]))
     rows.append(("notarial_acts", "completed", data["notarial_acts"]["completed"]))
     for k, v in data["notarial_acts"]["by_type"].items():

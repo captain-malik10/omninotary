@@ -47,7 +47,8 @@ class OverviewView(APIView):
     @extend_schema(parameters=PARAMS, responses={200: dict})
     def get(self, request):
         tenant_id, date_from, date_to = _params(request)
-        return Response(services.overview(tenant_id, date_from, date_to))
+        return Response(services.overview(tenant_id, date_from, date_to,
+                                         include_revenue=services.can_see_revenue(request.user)))
 
 
 class ExportView(APIView):
@@ -58,7 +59,8 @@ class ExportView(APIView):
     @extend_schema(parameters=PARAMS, responses={(200, "text/csv"): str})
     def get(self, request):
         tenant_id, date_from, date_to = _params(request)
-        data = services.overview(tenant_id, date_from, date_to)
+        data = services.overview(tenant_id, date_from, date_to,
+                                 include_revenue=services.can_see_revenue(request.user))
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = f'attachment; filename="operational-report-{timezone.now():%Y%m%d}.csv"'
         writer = csv.writer(response)

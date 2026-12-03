@@ -333,3 +333,23 @@ def test_identity_simulation_uses_demo_adapter(firm_a):
     assert r.status_code == 409
     firm_a.client2.refresh_from_db()
     assert firm_a.client2.identification_status == "rejected"
+
+
+# ---------------------------------------------------------------- revenue visibility (Part 3, D53)
+def test_revenue_visible_only_to_admin_and_lawyer(firm_a, platform_admin):
+    s = api(firm_a.lawyer)
+    inv = s.post("/api/invoices", {"client": firm_a.client.pk, "lines": [{"service": firm_a.certified_copy.pk}]},
+                 format="json").data["id"]
+    s.post(f"/api/invoices/{inv}/issue")
+    s.post(f"/api/invoices/{inv}/pay", {}, format="json")
+    for user in (firm_a.admin, firm_a.lawyer, platform_admin):
+        data = api(user).get("/api/reports/overview").data
+        assert data["revenue_visible"] is True and "revenue" in data, user.role_id
+        csv_text = api(user).get("/api/reports/export").content.decode()
+        assert "revenue," in csv_text, user.role_id
+    for user in (firm_a.notary, firm_a.assistant):
+        data = api(user).get("/api/reports/overview").data
+        assert data["revenue_visible"] is False and "revenue" not in data, user.role_id
+        assert "appointments" in data and "workload" in data and "overdue_tasks" in data
+        csv_text = api(user).get("/api/reports/export").content.decode()
+        assert "revenue" not in csv_text and "appointments," in csv_text, user.role_id
