@@ -25,8 +25,9 @@ def log_event(request, action, obj=None, metadata=None, *, actor=None, tenant=No
     """
     user = actor
     if user is None and request is not None:
-        u = getattr(request, "user", None)
-        user = u if (u is not None and u.is_authenticated) else None
+        user = getattr(request, "user", None)
+    if user is not None and not getattr(user, "is_authenticated", False):
+        user = None  # anonymous (public endpoints) → no actor
 
     if tenant is None:
         tenant = getattr(obj, "tenant", None) if obj is not None else None

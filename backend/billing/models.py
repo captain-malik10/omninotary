@@ -101,6 +101,9 @@ class Payment(TenantOwnedModel):
     receipt_number = models.CharField(max_length=32, blank=True)
     refund_of = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="refunds")
     is_test_mode = models.BooleanField(default=True)
+    receipt_document = models.ForeignKey("documents.Document", on_delete=models.SET_NULL, null=True, blank=True,
+                                         related_name="+")
+    note = models.CharField(max_length=500, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name="+")
     paid_at = models.DateTimeField(null=True, blank=True)

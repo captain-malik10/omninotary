@@ -117,6 +117,7 @@ UPLOAD_ALLOWED_MIME_TYPES = env.list(
     default=["application/pdf", "image/png", "image/jpeg",
              "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 )
+SIGNED_URL_MAX_AGE = env.int("SIGNED_URL_MAX_AGE", default=300)  # 5 minutes
 DATA_UPLOAD_MAX_MEMORY_SIZE = UPLOAD_MAX_BYTES + 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 
