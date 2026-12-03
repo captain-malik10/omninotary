@@ -171,6 +171,8 @@ EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@omninotary.example.com")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 INVITATION_TTL_DAYS = env.int("INVITATION_TTL_DAYS", default=7)
+# Demo data: `manage.py reset_demo` only runs when this is True (DECISIONS D54).
+ALLOW_DEMO_RESET = env.bool("ALLOW_DEMO_RESET", default=False)
 
 # --- Security (production) ---
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
