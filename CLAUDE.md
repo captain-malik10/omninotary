@@ -29,7 +29,12 @@ backend/            Django project (manage.py, config/ settings, apps below), .v
   matters/          LegalMatter, MatterParty, ConflictCheck, MatterTask, TaskComment, Deadline, Approval
   documents/        Document, DocumentVersion, Template, DocumentRequest
   billing/          Invoice, InvoiceLine, Payment
-  comms/            Message, Notification
+  comms/            Message, Notification (+ send_reminders command)
+  reports/          /api/reports/overview + export (no models)
+  portal/           /api/portal/* client portal (no models)
+  public/           /api/public/{slug}/services + appointment-requests (no auth, no models)
+  tests/            pytest suite (scenarios A1–A8, security, auth)
+  scripts/          setup_db.ps1
 frontend/           React app (later)
 deploy/             nginx, gunicorn/systemd, backup scripts (later)
 docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md, PROGRESS_REPORT.md
@@ -61,6 +66,14 @@ docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md
 
 ## Conventions
 - Run commands from `backend/` with `.\.venv\Scripts\python.exe manage.py ...` (Windows PowerShell).
+- Database: owner's PostgreSQL 18 on **port 7000** (`scripts/setup_db.ps1`). `ENV_FILE=<path>` overrides which .env is read
+  (used to point at a private dev cluster). Tests: `.\.venv\Scripts\python.exe -m pytest` — **never `transaction=True`**
+  (journal TRUNCATE trigger breaks flush; DECISIONS D31).
+- Workflow logic lives in `<app>/services.py`; views stay thin. Business-rule refusals raise
+  `core.exceptions.WorkflowError(code, message, details)` → 409 `{"error": {...}}`.
+- ViewSets: `TenantScopedViewSetMixin` + `action_permissions` dict; serializers extend `core.serializers.TenantModelSerializer`
+  (tenant read-only, FK querysets tenant-filtered). Routers: `core.routers.OptionalSlashRouter`.
+- Use `select_for_update(of=("self",))` when combined with `select_related` (PostgreSQL outer-join rule).
 - API paths: `/api/<plural-kebab>/` exactly as PDF §6 (`/api/auth/login`, `/api/clients`, `/api/appointments`, `/api/identity-checks/{id}/review`,
   `/api/notarial-acts`, `/api/notarial-acts/{id}/complete`, `/api/matters`, `/api/matters/{id}/tasks`, `/api/documents/upload`,
   `/api/documents/{id}/versions`, `/api/invoices`, `/api/reports/overview`). Routers use `trailing_slash="/?"` so both forms work.

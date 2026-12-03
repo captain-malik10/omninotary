@@ -1,85 +1,123 @@
-# Progress report — Part 1 of 3 (memory + foundation + data model)
+# Progress report — Part 2 of 3 (business logic, APIs, tests)
 
-Date: 2026-12-03 · Repo: local git, 3 commits · Status: **Phases 0–2 complete; stopped as instructed.**
+Date: 2026-12-03 · Status: **Steps A–D complete. 38/38 tests pass on PostgreSQL 18.** Stopped as instructed (no seed data, no frontend).
 
-## Commits
+## ⚠ Action needed first
+The postgres password in the instructions was the literal placeholder `PUT_YOUR_POSTGRES_PASSWORD_HERE`, so login as
+`postgres` failed. I did **not** touch your server's auth config. Run this once and type the real password when asked:
+```powershell
+cd C:\Users\MALIK\Desktop\omninotary\backend
+powershell -ExecutionPolicy Bypass -File scripts\setup_db.ps1
+```
+It creates the `omninotary` role with a random 40-character password, the database and `btree_gist` (in the database and in `template1`).
+It then writes `DB_PASSWORD` to `backend/.env`, runs `migrate`, and checks the constraint and triggers.
+Your PostgreSQL listens on **port 7000**, not 5432; I read this from its installation summary.
+I developed and tested against a **private throwaway PostgreSQL 18 cluster** (`initdb` from your installed binaries, in the
+Claude scratchpad, 127.0.0.1:7001), which I have now stopped. All test results below come from that real PostgreSQL instance.
+
+## Commits (Part 2)
 | Hash | Message |
 |------|---------|
-| 8f29e03 | docs: project memory and requirements traceability |
-| 5f26d17 | feat(accounts): tenants, users, JWT auth and audit log |
-| 248ecdd | feat(models): complete data model for all PDF entities |
+| a9ea403 | fix: local-only PDF, Mogadishu/USD defaults, task priority ordering |
+| c93573c | chore(db): PostgreSQL setup script, port 7000, ENV_FILE override |
+| 62db112 | feat(api): business workflows and REST APIs for all modules |
+| 7f174c4 | test: PDF acceptance scenarios A1-A8, security and auth tests |
+| (this)  | docs: part 2 report, requirements status, decisions |
 
-## Phase 0 — Project memory
-- `docs/assignment.pdf` (moved from the root PDF), read in full.
-- `CLAUDE.md`: summary, stack, folder layout, the 12 architecture rules, conventions, "PDF is the source of truth".
-- `docs/REQUIREMENTS.md`: ~90-row traceability table covering §2, §3, all 16 page-2 features, §4 screens, §5 entities, §6 paths, §7, §8, §9 A1–A8, §10.
-- `docs/DECISIONS.md` (D1–D24), root `.gitignore`.
+## Step A — fixes
+- **Confidentiality:** `docs/assignment.pdf` was purged from every commit (filter-branch, refs/original removed, reflog expired, gc).
+  `git log --all -- docs/assignment.pdf` is now empty and the old blob no longer exists. The file is still on disk (35,124 bytes)
+  and listed in `.gitignore`, and CLAUDE.md says it is local-only. All commit hashes from Part 1 have changed.
+- Defaults: `TIME_ZONE=Africa/Mogadishu` (settings, .env.example, .env, Office default) and currency `USD`
+  (Invoice default, jurisdiction example). Migrations: `accounts 0003`, `billing 0003`.
+- MatterTask ordering: a derived `priority_rank` (urgent 4 > high 3 > medium 2 > low 1), then due date (nulls last). Migration `matters 0002`.
+- Also added `core.ReferenceSequence` (row-locked MAT/INV/RCT numbering, migration `core 0002`).
 
-## Phase 1 — Foundation (`backend/`, Django project `config`)
-- **Settings** (django-environ): PostgreSQL, JWT (simplejwt + blacklist, rotation), CORS/CSRF from env, drf-spectacular,
-  throttling `anon` / `user` / `login`, upload limits, console email, HTTPS hardening when `DEBUG=False`.
-- **core**: `TimeStampedModel`, `TenantOwnedModel`, `TenantScopedViewSetMixin` (tenant filter + assign on create,
-  client scoping via `client_lookup`, platform-admin cross-tenant), permissions (`IsPlatformAdmin, IsFirmAdmin, IsNotary,
-  IsLawyer, IsStaff, IsClient, HasAnyRole(...)`, `IsSameTenant`), structured exception handler + `BusinessRuleViolation` (409),
-  `LoginRateThrottle`, mock adapters `core/adapters/{identity,sms,payment,esignature}.py` (all is_demo / test mode).
-- **accounts**: `Role` (PK = code, seeded by data migration 0002 with the 6 roles), `Tenant`, `Office`, `User` (email login,
-  custom manager), `Invitation`.
-- **Endpoints (all audited):**
-  `POST /api/auth/login` (tokens + profile) · `POST /api/auth/refresh` · `POST /api/auth/logout` (blacklist) ·
-  `GET/PATCH /api/auth/me` · `POST /api/auth/register` (client self-registration by `tenant_slug`) ·
-  `POST /api/auth/invite` + `GET /api/auth/invitations` (firm_admin) · `POST /api/auth/accept-invite` ·
-  `POST /api/auth/password-reset` · `POST /api/auth/password-reset/confirm`.
-- **audit**: `AuditEvent` (append-only), `log_event(request, action, obj, metadata)`,
-  `GET /api/audit-events/` (filters: action, actor, object_type, object_id, date_from, date_to; search; ordering;
-  firm_admin = own tenant, platform_admin = all or `?tenant=`), `GET /api/audit-events/export` (CSV).
-- Swagger: `/api/docs/`, schema `/api/schema/`.
+## Step B — database
+- `backend/scripts/setup_db.ps1` does all of Step B; I verified it end-to-end on the private cluster.
+- `migrate` applied all migrations. Verified in PostgreSQL:
+  - `appointment_no_notary_overlap` = `EXCLUDE USING gist (notary_id WITH =, tstzrange(start_at, end_at) WITH &&) WHERE notary_id IS NOT NULL AND status IN ('confirmed','rescheduled')`
+  - triggers on `notary_notaryjournalentry`: `notary_journal_immutable` (UPDATE/DELETE), `notary_journal_no_truncate`
+  - the 6 roles are seeded
+- Tests only use rollback transactions, never `transaction=True` (DECISIONS D31).
 
-## Phase 2 — Data model (all PDF §5 entities + supporting ones)
-| App | Models |
-|-----|--------|
-| accounts | Role, Tenant, Office, User, Invitation |
-| audit | AuditEvent |
-| clients | Client, ClientConsent, IdentityCheck |
-| scheduling | Service, Availability, Appointment |
-| notary | NotarialAct, NotaryJournalEntry, JournalSequence, SignatureRecord |
-| matters | LegalMatter, MatterParty, ConflictCheck, MatterTask, TaskComment, Deadline, Approval |
-| documents | Document (tags ArrayField + GIN index), DocumentVersion, Template, DocumentRequest |
-| billing | Invoice, InvoiceLine, Payment |
-| comms | Message, Notification |
+## Step C — business logic & APIs
+Workflow code lives in `services.py` per app. ViewSets use `TenantScopedViewSetMixin`, per-action role permissions and
+`TenantModelSerializer`, which also rejects foreign keys pointing into another tenant. Every state change calls `log_event`.
+Business-rule refusals return 409 `{"error": {"code", "message", "details"}}`.
 
-All 27 §5 entities exist. Every business model has `tenant`, `created_at`, `updated_at`; all are registered in Django admin.
+### Endpoints (routes work with or without a trailing slash)
+**PDF §6 (all present):** `POST /api/auth/login` · `GET/POST /api/clients` · `GET/POST /api/appointments` ·
+`PATCH /api/appointments/{id}` · `POST /api/identity-checks/{id}/review` · `GET/POST /api/notarial-acts` ·
+`POST /api/notarial-acts/{id}/complete` · `GET/POST /api/matters` · `GET/POST /api/matters/{id}/tasks` ·
+`POST /api/documents/upload` · `GET /api/documents/{id}/versions` · `GET/POST /api/invoices` · `GET /api/reports/overview`
 
-**Database-level guarantees**
-- `core/0001_btree_gist` → `BtreeGistExtension`; `scheduling.Appointment` has `ExclusionConstraint appointment_no_notary_overlap`
-  (same notary, overlapping `tstzrange(start_at, end_at)`, status confirmed/rescheduled) → A1.
-- `notary/0003_journal_immutable_trigger` → PL/pgSQL trigger blocking UPDATE/DELETE (and TRUNCATE) on the journal table → A3.
-- Model guards: `NotaryJournalEntry.save()` refuses updates, `delete()` refuses, its QuerySet blocks `.update()` / `.delete()`;
-  references `NJ-YYYY-000001` from a row-locked `JournalSequence`; unique (tenant, reference); check constraint correction ⇔ supersedes.
-- Other constraints: unique matter/invoice numbers per tenant, unique document version numbers, end > start checks,
-  demo e-signature can never be `legally_compliant`, approvals need a subject.
+| Area | Endpoints |
+|------|-----------|
+| Auth | `/api/auth/` login, refresh, logout, me, register, invite, invitations, accept-invite, password-reset, password-reset/confirm |
+| Admin | `/api/tenants` (platform admin; firm admin edits own jurisdiction settings), `/api/offices`, `/api/users`, `/api/roles` |
+| Audit | `/api/audit-events` (filters: action, actor, object_type, object_id, date_from/to), `/api/audit-events/export` (CSV) |
+| Clients | `/api/clients`, `/api/consents`, `/api/identity-checks` (+ `/{id}/review` with decision verify, reject or simulate) |
+| Scheduling | `/api/services`, `/api/availabilities`, `/api/appointments` (+ PATCH transitions, `/slots`) |
+| Notary | `/api/notarial-acts` (+ `/{id}/start`, `/complete`, `/cancel`, `/corrections`), `/api/journal-entries` (read-only, filtered), `/api/signature-records` |
+| Matters | `/api/matters` (+ `/{id}/conflict-check`, `/assign-lawyer`, `/open`, `/submit-review`, `/close`, `/archive`, `/tasks`), `/api/matter-parties`, `/api/conflict-checks` (+ `/{id}/resolve`), `/api/tasks` (+ `/transition`, `/review`, `/comments`; `?overdue=1`), `/api/task-comments`, `/api/deadlines`, `/api/approvals` (+ `/approve`, `/reject`) |
+| Documents | `/api/documents` (search, `?tag=`, category, folder; `/upload`, `/{id}/versions`, `/{id}/download-url`), `/api/files/{signed-token}`, `/api/templates` (+ `/render`, `/submit-review`, `/export-pdf`), `/api/document-requests` (+ `/fulfil`) |
+| Billing | `/api/invoices` (+ PATCH draft lines, `/issue`, `/pay`, `/refund`, `/void`), `/api/payments` |
+| Comms | `/api/messages` (+ `/read`), `/api/notifications` (+ `/read`, `/read-all`, `/unread-count`) |
+| Reports | `/api/reports/overview`, `/api/reports/export` (CSV) |
+| Portal | `/api/portal/` me, consents, timeline, appointments (+ create, cancel), matters, invoices (+ pay), documents (+ upload, versions, download-url), document-requests (+ fulfil), messages (+ send, read), identity-checks, notifications |
+| Public | `/api/public/{slug}`, `/api/public/{slug}/services`, `POST /api/public/{slug}/appointment-requests` |
+| Command | `manage.py send_reminders` (appointments within 24h, deadlines within remind_days_before; demo SMS plus in-app notification; idempotent) |
 
-## Commands run and results
-| Command | Result |
-|---------|--------|
-| `python --version` | Not on PATH (Store alias). `py` launcher found Python 3.14.2 and 3.13 → used **3.13** (D1) |
-| `git --version` | git 2.51.0.windows.1 |
-| `py -3.13 -m venv backend/.venv` + `pip install …` | OK — Django 5.2.20, DRF 3.18.3, simplejwt 5.5.1, psycopg 3.3.9, drf-spectacular 0.30.0 … (pinned in `backend/requirements.txt`) |
-| `manage.py check` | **System check identified no issues (0 silenced).** |
-| `manage.py makemigrations` | **OK.** Created migrations for accounts, audit, clients, billing, comms, documents, matters, notary, scheduling (plus hand-written core/0001, accounts/0002, notary/0003). Expected warning: could not check migration history because there is no DB. |
-| `manage.py makemigrations --check --dry-run` | **No changes detected** |
-| `manage.py spectacular --validate` | Schema valid, 0 errors (fixed 3 warnings with `swagger_fake_view` guards) |
-| `manage.py migrate` | **Not run.** PostgreSQL is not installed or listening on :5432 |
+OpenAPI: `spectacular --validate` → **0 errors**, 136 paths. The 35 warnings are cosmetic: enum-name collisions and untyped `SerializerMethodField`s.
 
-## Incomplete / known issues
-- Migrations have not been applied to a real database, so the trigger, the exclusion constraint and the auth endpoints have not been run end-to-end yet.
-- No tests yet (the instructions put them in Part 2). The auth/audit endpoints are verified only by `check`, URL resolution and schema generation.
-- The Phase 1 commit also picked up the empty Phase 2 app scaffolding and the early clients/scheduling model files. The history is still meaningful, just not perfectly split.
-- `_link_client_profile` (registration/accept-invite for clients) creates or links the `clients.Client` record. It becomes active now that the clients app is installed.
-- `docs/assignment.pdf` is marked confidential and is committed. Remove it before any public push (see SETUP_TODO).
-- The venv Python prints a harmless warning: "Could not find platform independent libraries <prefix>".
+### Key rules implemented
+- **Appointments:** the transition map returns 409 `invalid_transition` for disallowed moves. Confirm needs a notary and a fee, a slot inside that notary's Availability,
+  and no overlap. Overlap is checked by the app and again by the database constraint; the database `IntegrityError` becomes 409 `double_booking`.
+  Every action except confirm needs a `status_reason`. The client is notified on every change.
+- **Identity:** only the masked ID number is stored. Review sets reviewer, time and expiry (from jurisdiction settings, default 365 days), and a rejection needs a reason.
+  `simulate` uses the demo adapter. Expired checks are marked expired, and the client's status always mirrors the latest check.
+- **Notarial acts:** completion returns 409 `act_completion_blocked` listing **every** missing item (identity, authorised notary,
+  assigned notary, required document categories). On success, one transaction completes the act, creates the journal entry
+  `NJ-YYYY-000001`, creates a demo SignatureRecord (`is_demo=True`, `legally_compliant=False`), marks the appointment completed and writes the audit events.
+  Corrections become new journal entries linked to the entry they supersede.
+- **Matters:** `MAT-YYYY-0001` numbering and conflict search. A matter cannot open until its latest check is clear or resolved and a lawyer is assigned.
+  It closes only when all tasks are done and all approvals are approved, and it can be archived only after closing.
+- **Tasks:** assistants cannot edit restricted tasks. A task that needs review reaches done only when its reviewer approves.
+- **Documents:** extension plus content check plus 10 MB limit. Each version is immutable and stores a sha256. Signed links last 5 minutes. Sensitive-file and client-visibility rules are enforced.
+  Templates go draft → review → approval → PDF export (ReportLab, watermarked "DEMO — not a legally valid notarization").
+- **Billing:** totals, discount and tax are computed on the server. Payments run in test mode through the demo adapter and produce a receipt PDF (`RCT-…`).
+  Refunds are recorded as Payment kind=refund, and the invoice status updates automatically.
+
+## Step D — tests (pytest-django, real PostgreSQL)
+```
+.\.venv\Scripts\python.exe -m pytest    →    38 passed in 9.15s
+```
+| File | Tests |
+|------|-------|
+| `tests/test_scenarios.py` (10) | test_scenario_1 … test_scenario_8 (A1–A8), plus 2b (expired ID blocks completion) and 6b (invoice from appointment) |
+| `tests/test_auth.py` (7) | login + profile, failed login + structured error format, login throttling (429), logout blacklist, client registration, invite/accept, password reset |
+| `tests/test_security.py` (21) | tenant isolation on clients/documents/matters/invoices (×4), platform admin scope, cross-tenant foreign keys, role permissions, restricted tasks, priority ordering, invalid transition 409, return-for-evidence/availability, upload type, content and size limits, sensitive document access and search, journal immutability at the database level (trigger), exclusion constraint, signed-URL expiry (410) and tampering (403), media not publicly routed, template → PDF, reminders, public endpoints, identity simulation |
+
+## Decisions
+D25–D52 were added to `docs/DECISIONS.md`. The most important:
+- **D30:** the private cluster (because of the placeholder password).
+- **D32:** custom router, because DRF 3.18 broke `trailing_slash="/?"`.
+- **D33:** `WorkflowError` for 409s.
+- **D34:** serializers filter foreign keys by tenant.
+- **D36–D39:** appointment, identity and completion rules.
+- **D45:** invoice math.
+- **D47–D48:** signed URLs and sensitive-document access.
+- **D49:** report window is −30 to +30 days.
+
+## Incomplete / known limitations
+- Your real database (port 7000) is **not** set up yet. Run `setup_db.ps1` (see top).
+- No seed data, frontend, Nginx/Gunicorn configuration or README yet (Part 3, as instructed).
+- Reports are visible to all staff roles, including revenue (D49). Tighten this if assistants should not see revenue.
+- The demo adapters always succeed (payments) or follow the `DEMO-ID-` rule (identity). No real providers are integrated, by design (PDF §8).
+- 35 cosmetic OpenAPI warnings remain.
 
 ## What you need to do when you return
-1. Follow **`docs/SETUP_TODO.md`**: install PostgreSQL, create the role/DB and `btree_gist`, set `DB_PASSWORD` in `backend/.env`, then run
-   `.\.venv\Scripts\python.exe manage.py migrate` and `createsuperuser`.
-2. Optionally check http://127.0.0.1:8000/api/docs/ and try `/api/auth/login`.
-3. Start **Part 2**: business-logic APIs on the §6 paths, seed data (`DEMO-ID-0001` style), and pytest suites for A1–A8.
+1. Run `scripts\setup_db.ps1` with the real postgres password.
+2. Run `.\.venv\Scripts\python.exe -m pytest` (expect 38 passed), then `createsuperuser` and `runserver`, and open http://127.0.0.1:8000/api/docs/.
+3. Start Part 3: seed data (`DEMO-ID-0001`, test accounts), the React frontend and deployment.
