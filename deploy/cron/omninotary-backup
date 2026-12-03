@@ -1,0 +1,6 @@
+# /etc/cron.d/omninotary-backup — nightly database + media backup at 02:30 server time, 14-day retention.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 2 * * * root /srv/omninotary/deploy/scripts/backup.sh >> /var/log/omninotary-backup.log 2>&1
+# Alternative to the systemd timer, if preferred:
+# 5 * * * * omninotary cd /srv/omninotary/backend && set -a && . ./.env && set +a && .venv/bin/python manage.py send_reminders >> /var/log/omninotary-reminders.log 2>&1

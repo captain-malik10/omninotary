@@ -1,0 +1,29 @@
+[Unit]
+Description=OmniNotary & Legal Services (Gunicorn / Django)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=omninotary
+Group=www-data
+WorkingDirectory=/srv/omninotary/backend
+EnvironmentFile=/srv/omninotary/backend/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/srv/omninotary/backend/.venv/bin/gunicorn -c /srv/omninotary/deploy/gunicorn/gunicorn.conf.py
+ExecReload=/bin/kill -s HUP $MAINPID
+RuntimeDirectory=omninotary
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/srv/omninotary/media /srv/omninotary/backend
+
+[Install]
+WantedBy=multi-user.target
