@@ -1,5 +1,6 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 # NOTE: media files are never served publicly; downloads go through /api/files/<signed-token> (5-minute links).
@@ -21,3 +22,9 @@ urlpatterns = [
     path("api/", include("comms.urls")),
     path("api/", include("reports.urls")),
 ]
+
+# Single-origin SPA mode (D78): deep links fall back to index.html; /api, /admin, /static, /media are excluded.
+if settings.SPA_DIST:
+    from core.spa import spa_index
+
+    urlpatterns += [re_path(r"^(?!api/|admin/|static/|media/).*$", spa_index, name="spa")]

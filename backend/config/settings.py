@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # /static (admin, Swagger) and, if SPA_DIST is set, the React build
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -107,6 +108,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Optional single-origin mode (Windows demo behind a Cloudflare tunnel, D78): Django also serves the built SPA.
+# Empty (default) = off; Nginx serves the SPA in the Ubuntu deployment.
+SPA_DIST = env("SPA_DIST", default="")
+if SPA_DIST and (Path(SPA_DIST) / "index.html").is_file():
+    WHITENOISE_ROOT = SPA_DIST
+    WHITENOISE_INDEX_FILE = True
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", default=str(BASE_DIR / "media")))
 

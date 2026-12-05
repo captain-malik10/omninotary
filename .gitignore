@@ -22,3 +22,5 @@ frontend/blob-report/
 .coverage
 coverage.xml
 htmlcov/
+logs/
+backend/staticfiles/

@@ -126,3 +126,51 @@ sudo -u omninotary -H bash -c 'cd /srv/omninotary/backend && set -a && . ./.env 
 - **Files:** uploads are validated (type, magic bytes, size), media is never served by Nginx, and downloads use 5-minute signed links.
 - **Abuse:** DRF throttling is on, with a strict login rate.
 - **Recovery:** backups are nightly, with a tested restore procedure.
+
+## Public demo via Cloudflare Tunnel (Windows PC, no VPS)
+Use this when no VPS is available, e.g. because Render is unreachable. It serves the app from this Windows PC through a Cloudflare **quick tunnel**.
+
+> ⚠ The link works **only while the PC and the script window are running**, and the `https://<random>.trycloudflare.com` URL **changes on every start**. It is for demos, not production.
+
+**How it works (single origin, D78):**
+```
+Browser ──HTTPS──▶ Cloudflare edge ──tunnel──▶ cloudflared (this PC) ──HTTP──▶ waitress 127.0.0.1:8080 ─▶ Django
+                                                                           ├─ /api, /admin           → Django
+                                                                           ├─ /static                → WhiteNoise (collectstatic)
+                                                                           ├─ /, /assets, deep links → frontend/dist (SPA fallback)
+                                                                           └─ /media                 → 404 (files only via signed /api/files/…)
+```
+- Waitress trusts `X-Forwarded-Proto`/`X-Forwarded-For` only from cloudflared on 127.0.0.1. Django therefore sees HTTPS, so signed download URLs are absolute `https://` links and session cookies are secure, and it sees the real visitor IP for throttling and the audit log.
+- Gunicorn does not run on Windows, which is why waitress is used.
+
+**One-time settings in `backend/.env`** (never committed):
+```
+DEBUG=False
+ALLOWED_HOSTS=localhost,127.0.0.1,.trycloudflare.com
+CSRF_TRUSTED_ORIGINS=https://*.trycloudflare.com,http://localhost:8080,http://127.0.0.1:8080
+SECURE_SSL_REDIRECT=False        # TLS ends at Cloudflare; the tunnel already forces HTTPS
+SECURE_HSTS_SECONDS=0            # the hostname changes on every start
+SPA_DIST=C:/Users/MALIK/Desktop/omninotary/frontend/dist
+TRUSTED_PROXIES=127.0.0.1,::1
+```
+
+**Start:**
+```powershell
+cd C:\Users\MALIK\Desktop\omninotary
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1            # builds the SPA first
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -SkipBuild # reuse frontend/dist
+powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -Reseed    # also reset the demo data
+```
+- **What the script does:**
+  1. Checks PostgreSQL on port 7000.
+  2. Builds the SPA, unless you pass `-SkipBuild`.
+  3. Runs `migrate` and `collectstatic`.
+  4. Starts waitress on `127.0.0.1:8080` and waits for it to be healthy.
+  5. Runs `cloudflared tunnel --url http://localhost:8080` and prints **`PUBLIC_URL=https://….trycloudflare.com`**. The URL is also saved to `logs/public_url.txt`.
+- **Stop:** press Ctrl+C or close the window; the backend is stopped too.
+- **Logs:** `logs/backend.err.log` and `logs/tunnel.log`.
+- **Demo accounts:** see `docs/DEMO_ACCOUNTS.md`. The password is `Demo@12345`.
+
+**Notes:**
+- Email links (invitations, password reset) use `FRONTEND_URL` from `.env`. Set it to the current tunnel URL if you demo those flows.
+- To go back to local development, set `DEBUG=True` and remove `SPA_DIST` in `backend/.env`, then use `runserver` and `npm run dev`.
