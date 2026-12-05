@@ -37,7 +37,7 @@ class ClientMessageSerializer(serializers.ModelSerializer):
                   "created_at"]
         read_only_fields = ["sender_name", "read_at"]
 
-    def get_from_me(self, obj):
+    def get_from_me(self, obj) -> bool:
         request = self.context.get("request")
         return bool(request and obj.sender_id == request.user.pk)
 

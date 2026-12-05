@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: OmniNotary & Legal Services API
   version: 0.1.0
-  description: Multi-tenant notary and legal services platform (assessment build —
+  description: Multi-tenant notary and legal services platform (assessment build â€”
     demo integrations, no legal validity claimed).
 paths:
   /api/appointments/:
@@ -10,6 +10,7 @@ paths:
       operationId: appointments_list
       description: GET/POST /api/appointments, PATCH /api/appointments/{id} (transitions
         via service layer).
+      summary: List appointments (PDF §6 GET /api/appointments)
       parameters:
       - in: query
         name: client
@@ -120,6 +121,7 @@ paths:
       operationId: appointments_create
       description: GET/POST /api/appointments, PATCH /api/appointments/{id} (transitions
         via service layer).
+      summary: Request an appointment (PDF §6 POST /api/appointments)
       tags:
       - appointments
       requestBody:
@@ -170,6 +172,7 @@ paths:
       operationId: appointments_partial_update
       description: GET/POST /api/appointments, PATCH /api/appointments/{id} (transitions
         via service layer).
+      summary: Transition or edit an appointment (PDF §6 PATCH /api/appointments/{id})
       parameters:
       - in: path
         name: id
@@ -652,6 +655,7 @@ paths:
   /api/auth/login:
     post:
       operationId: auth_login_create
+      summary: Login — returns JWT access/refresh + profile (PDF §6)
       tags:
       - auth
       requestBody:
@@ -1115,6 +1119,7 @@ paths:
       operationId: clients_list
       description: GET/POST /api/clients — intake & profiles (staff). Clients see
         only their own profile.
+      summary: List clients (PDF §6 GET /api/clients)
       parameters:
       - in: query
         name: client_type
@@ -1181,6 +1186,7 @@ paths:
       operationId: clients_create
       description: GET/POST /api/clients — intake & profiles (staff). Clients see
         only their own profile.
+      summary: Create a client (PDF §6 POST /api/clients)
       tags:
       - clients
       requestBody:
@@ -2381,6 +2387,7 @@ paths:
       description: |-
         POST /api/documents/upload, GET /api/documents/{id}/versions, signed download/preview URLs.
         Search: ?search= (title), ?tag=, ?category=, ?folder=, ?client=, ?matter=.
+      summary: Version history of a document (PDF §6)
       parameters:
       - in: query
         name: act
@@ -2489,6 +2496,7 @@ paths:
       description: |-
         POST /api/documents/upload, GET /api/documents/{id}/versions, signed download/preview URLs.
         Search: ?search= (title), ?tag=, ?category=, ?folder=, ?client=, ?matter=.
+      summary: Upload a document or a new version (PDF §6)
       tags:
       - documents
       requestBody:
@@ -2671,6 +2679,7 @@ paths:
       description: |-
         Identity verification workflow. Upload evidence (staff or the client), then
         POST /api/identity-checks/{id}/review {decision: verify|reject|simulate}.
+      summary: 'Review an identity check: verify / reject / simulate (PDF §6)'
       parameters:
       - in: path
         name: id
@@ -2706,6 +2715,7 @@ paths:
       operationId: invoices_list
       description: GET/POST /api/invoices; PATCH (draft lines); issue, pay (test mode),
         refund, void.
+      summary: List invoices (PDF §6 GET /api/invoices)
       parameters:
       - in: query
         name: appointment
@@ -2810,6 +2820,7 @@ paths:
       operationId: invoices_create
       description: GET/POST /api/invoices; PATCH (draft lines); issue, pay (test mode),
         refund, void.
+      summary: Create an invoice from services (PDF §6 POST /api/invoices)
       tags:
       - invoices
       requestBody:
@@ -3351,6 +3362,7 @@ paths:
       operationId: matters_list
       description: 'GET/POST /api/matters; workflow: conflict-check → assign-lawyer
         → open → (submit-review) → close → archive.'
+      summary: List legal matters (PDF §6)
       parameters:
       - in: query
         name: category
@@ -3452,6 +3464,7 @@ paths:
       operationId: matters_create
       description: 'GET/POST /api/matters; workflow: conflict-check → assign-lawyer
         → open → (submit-review) → close → archive.'
+      summary: Open intake for a new matter (PDF §6)
       tags:
       - matters
       requestBody:
@@ -3707,6 +3720,7 @@ paths:
     get:
       operationId: matters_tasks_list
       description: GET/POST /api/matters/{id}/tasks
+      summary: List a matter's tasks (PDF §6)
       parameters:
       - in: query
         name: category
@@ -3813,6 +3827,7 @@ paths:
     post:
       operationId: matters_tasks_create
       description: GET/POST /api/matters/{id}/tasks
+      summary: Add a task to a matter (PDF §6)
       parameters:
       - in: path
         name: id
@@ -3978,6 +3993,7 @@ paths:
       operationId: notarial_acts_list
       description: GET/POST /api/notarial-acts, POST /api/notarial-acts/{id}/complete,
         /corrections, /start, /cancel.
+      summary: List notarial acts (PDF §6)
       parameters:
       - in: query
         name: act_type
@@ -4066,6 +4082,7 @@ paths:
       operationId: notarial_acts_create
       description: GET/POST /api/notarial-acts, POST /api/notarial-acts/{id}/complete,
         /corrections, /start, /cancel.
+      summary: Create a notarial act (PDF §6)
       tags:
       - notarial-acts
       requestBody:
@@ -4173,6 +4190,7 @@ paths:
       operationId: notarial_acts_complete_create
       description: GET/POST /api/notarial-acts, POST /api/notarial-acts/{id}/complete,
         /corrections, /start, /cancel.
+      summary: Complete an act — 409 lists every missing item (PDF §6)
       parameters:
       - in: path
         name: id
@@ -5789,6 +5807,7 @@ paths:
       description: |-
         GET /api/reports/overview — appointments, pending verifications, matters, revenue, overdue tasks,
         notarial volume, staff workload, alerts.
+      summary: Dashboard overview (PDF §6 GET /api/reports/overview)
       parameters:
       - in: query
         name: date_from
@@ -7344,7 +7363,7 @@ components:
           type: string
           readOnly: true
         mode:
-          $ref: '#/components/schemas/Mode2d9Enum'
+          $ref: '#/components/schemas/AppointmentModeEnum'
         start_at:
           type: string
           format: date-time
@@ -7354,7 +7373,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusCebEnum'
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
           readOnly: true
         fee:
           type: string
@@ -7382,7 +7401,9 @@ components:
           readOnly: true
           nullable: true
         allowed_actions:
-          type: string
+          type: array
+          items:
+            type: string
           readOnly: true
         created_at:
           type: string
@@ -7425,7 +7446,7 @@ components:
           nullable: true
         mode:
           allOf:
-          - $ref: '#/components/schemas/Mode2d9Enum'
+          - $ref: '#/components/schemas/AppointmentModeEnum'
           default: in_person
         start_at:
           type: string
@@ -7436,6 +7457,14 @@ components:
       required:
       - service
       - start_at
+    AppointmentModeEnum:
+      enum:
+      - in_person
+      - remote_demo
+      type: string
+      description: |-
+        * `in_person` - In person
+        * `remote_demo` - Remote (demo — not legally valid RON)
     AppointmentRequestRequest:
       type: object
       properties:
@@ -7466,7 +7495,7 @@ components:
           nullable: true
         mode:
           allOf:
-          - $ref: '#/components/schemas/Mode2d9Enum'
+          - $ref: '#/components/schemas/AppointmentModeEnum'
           default: in_person
         start_at:
           type: string
@@ -7489,6 +7518,24 @@ components:
       - full_name
       - service
       - start_at
+    AppointmentStatusEnum:
+      enum:
+      - requested
+      - confirmed
+      - rescheduled
+      - cancelled
+      - rejected
+      - returned_for_evidence
+      - completed
+      type: string
+      description: |-
+        * `requested` - Requested
+        * `confirmed` - Confirmed
+        * `rescheduled` - Rescheduled
+        * `cancelled` - Cancelled
+        * `rejected` - Rejected
+        * `returned_for_evidence` - Returned for missing evidence
+        * `completed` - Completed
     Approval:
       type: object
       description: |-
@@ -7736,66 +7783,6 @@ components:
       - office
       - start_time
       - weekday
-    Category15eEnum:
-      enum:
-      - corporate
-      - litigation
-      - property
-      - family
-      - employment
-      - probate
-      - immigration
-      - other
-      type: string
-      description: |-
-        * `corporate` - Corporate / commercial
-        * `litigation` - Litigation
-        * `property` - Property / conveyancing
-        * `family` - Family
-        * `employment` - Employment
-        * `probate` - Probate / succession
-        * `immigration` - Immigration
-        * `other` - Other
-    CategoryB80Enum:
-      enum:
-      - affidavit
-      - acknowledgment
-      - certified_copy
-      - witnessing
-      - legal_consultation
-      - other
-      type: string
-      description: |-
-        * `affidavit` - Affidavit
-        * `acknowledgment` - Acknowledgment
-        * `certified_copy` - Certified copy
-        * `witnessing` - Witnessing
-        * `legal_consultation` - Legal consultation
-        * `other` - Other (configurable local service)
-    CategoryBbbEnum:
-      enum:
-      - identity
-      - original_document
-      - supporting
-      - draft
-      - final
-      - correspondence
-      - contract
-      - court_filing
-      - invoice
-      - other
-      type: string
-      description: |-
-        * `identity` - Identity evidence
-        * `original_document` - Original document
-        * `supporting` - Supporting evidence
-        * `draft` - Draft
-        * `final` - Final / notarized output
-        * `correspondence` - Correspondence
-        * `contract` - Contract
-        * `court_filing` - Court filing
-        * `invoice` - Invoice / receipt
-        * `other` - Other
     ChannelEnum:
       enum:
       - in_app
@@ -7850,7 +7837,7 @@ components:
           nullable: true
         identification_status:
           allOf:
-          - $ref: '#/components/schemas/IdentificationStatusEnum'
+          - $ref: '#/components/schemas/ClientIdentificationStatusEnum'
           readOnly: true
         notes:
           type: string
@@ -7860,10 +7847,14 @@ components:
             $ref: '#/components/schemas/ClientConsent'
           readOnly: true
         latest_identity_check:
-          type: string
+          type: object
+          additionalProperties: {}
           readOnly: true
         matters:
-          type: string
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
           readOnly: true
         created_by:
           type: integer
@@ -7971,7 +7962,7 @@ components:
           type: string
           maxLength: 255
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         tags:
           type: array
           items:
@@ -8000,6 +7991,20 @@ components:
       - id
       - title
       - updated_at
+    ClientIdentificationStatusEnum:
+      enum:
+      - unverified
+      - pending
+      - verified
+      - rejected
+      - expired
+      type: string
+      description: |-
+        * `unverified` - Unverified
+        * `pending` - Pending review
+        * `verified` - Verified
+        * `rejected` - Rejected
+        * `expired` - Expired
     ClientMatter:
       type: object
       description: Limited matter view for the client portal (no internal notes, no
@@ -8016,9 +8021,9 @@ components:
           type: string
           maxLength: 255
         category:
-          $ref: '#/components/schemas/Category15eEnum'
+          $ref: '#/components/schemas/MatterCategoryEnum'
         status:
-          $ref: '#/components/schemas/Status990Enum'
+          $ref: '#/components/schemas/MatterStatusEnum'
         description:
           type: string
         responsible_lawyer_name:
@@ -8033,7 +8038,10 @@ components:
           format: date-time
           nullable: true
         deadlines:
-          type: string
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
           readOnly: true
         created_at:
           type: string
@@ -8062,7 +8070,7 @@ components:
           type: string
           readOnly: true
         from_me:
-          type: string
+          type: boolean
           readOnly: true
         body:
           type: string
@@ -8430,7 +8438,7 @@ components:
           type: string
           maxLength: 255
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         tags:
           type: array
           items:
@@ -8448,7 +8456,9 @@ components:
           type: integer
           readOnly: true
         latest_version:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/DocumentVersion'
+          nullable: true
           readOnly: true
         uploaded_by:
           type: integer
@@ -8475,6 +8485,30 @@ components:
       - title
       - updated_at
       - uploaded_by
+    DocumentCategoryEnum:
+      enum:
+      - identity
+      - original_document
+      - supporting
+      - draft
+      - final
+      - correspondence
+      - contract
+      - court_filing
+      - invoice
+      - other
+      type: string
+      description: |-
+        * `identity` - Identity evidence
+        * `original_document` - Original document
+        * `supporting` - Supporting evidence
+        * `draft` - Draft
+        * `final` - Final / notarized output
+        * `correspondence` - Correspondence
+        * `contract` - Contract
+        * `court_filing` - Court filing
+        * `invoice` - Invoice / receipt
+        * `other` - Other
     DocumentRequest:
       type: object
       description: |-
@@ -8506,10 +8540,10 @@ components:
         description:
           type: string
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         status:
           allOf:
-          - $ref: '#/components/schemas/DocumentStatusEnum'
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
           readOnly: true
         due_date:
           type: string
@@ -8571,7 +8605,7 @@ components:
         description:
           type: string
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         due_date:
           type: string
           format: date
@@ -8579,7 +8613,7 @@ components:
       required:
       - client
       - title
-    DocumentStatusEnum:
+    DocumentRequestStatusEnum:
       enum:
       - requested
       - fulfilled
@@ -8604,7 +8638,7 @@ components:
           maxLength: 255
         category:
           allOf:
-          - $ref: '#/components/schemas/CategoryBbbEnum'
+          - $ref: '#/components/schemas/DocumentCategoryEnum'
           default: other
         tags:
           type: array
@@ -8715,20 +8749,6 @@ components:
         * `drivers_license` - Driver's license
         * `residence_permit` - Residence permit
         * `other` - Other
-    IdentificationStatusEnum:
-      enum:
-      - unverified
-      - pending
-      - verified
-      - rejected
-      - expired
-      type: string
-      description: |-
-        * `unverified` - Unverified
-        * `pending` - Pending review
-        * `verified` - Verified
-        * `rejected` - Rejected
-        * `expired` - Expired
     IdentityCheck:
       type: object
       description: |-
@@ -8784,7 +8804,7 @@ components:
           readOnly: true
           nullable: true
         is_expired:
-          type: string
+          type: boolean
           readOnly: true
         rejection_reason:
           type: string
@@ -9214,7 +9234,7 @@ components:
           type: string
           maxLength: 255
         category:
-          $ref: '#/components/schemas/Category15eEnum'
+          $ref: '#/components/schemas/MatterCategoryEnum'
         client:
           type: integer
         client_name:
@@ -9233,7 +9253,7 @@ components:
             type: integer
         status:
           allOf:
-          - $ref: '#/components/schemas/Status990Enum'
+          - $ref: '#/components/schemas/MatterStatusEnum'
           readOnly: true
         description:
           type: string
@@ -9266,10 +9286,13 @@ components:
             $ref: '#/components/schemas/MatterParty'
           readOnly: true
         latest_conflict_check:
-          type: string
+          type: object
+          additionalProperties: {}
           readOnly: true
         task_counts:
-          type: string
+          type: object
+          additionalProperties:
+            type: integer
           readOnly: true
         created_at:
           type: string
@@ -9311,7 +9334,7 @@ components:
           minLength: 1
           maxLength: 255
         category:
-          $ref: '#/components/schemas/Category15eEnum'
+          $ref: '#/components/schemas/MatterCategoryEnum'
         client:
           type: integer
         team:
@@ -9350,6 +9373,26 @@ components:
           minLength: 1
       required:
       - refresh
+    MatterCategoryEnum:
+      enum:
+      - corporate
+      - litigation
+      - property
+      - family
+      - employment
+      - probate
+      - immigration
+      - other
+      type: string
+      description: |-
+        * `corporate` - Corporate / commercial
+        * `litigation` - Litigation
+        * `property` - Property / conveyancing
+        * `family` - Family
+        * `employment` - Employment
+        * `probate` - Probate / succession
+        * `immigration` - Immigration
+        * `other` - Other
     MatterParty:
       type: object
       description: |-
@@ -9417,6 +9460,22 @@ components:
       required:
       - matter
       - name
+    MatterStatusEnum:
+      enum:
+      - intake
+      - conflict_check
+      - open
+      - in_review
+      - closed
+      - archived
+      type: string
+      description: |-
+        * `intake` - Intake
+        * `conflict_check` - Conflict check
+        * `open` - Open
+        * `in_review` - In review
+        * `closed` - Closed
+        * `archived` - Archived
     MatterTask:
       type: object
       description: |-
@@ -9456,7 +9515,7 @@ components:
           nullable: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusDaaEnum'
+          - $ref: '#/components/schemas/TaskStatusEnum'
           readOnly: true
         is_restricted:
           type: boolean
@@ -9477,7 +9536,7 @@ components:
           readOnly: true
           nullable: true
         is_overdue:
-          type: string
+          type: boolean
           readOnly: true
         comments_count:
           type: integer
@@ -9627,26 +9686,6 @@ components:
       required:
       - body
       - client
-    MethodBd5Enum:
-      enum:
-      - cash
-      - card_demo
-      - mobile_money_demo
-      - bank_transfer
-      type: string
-      description: |-
-        * `cash` - Cash
-        * `card_demo` - Card (demo)
-        * `mobile_money_demo` - Mobile money (demo)
-        * `bank_transfer` - Bank transfer
-    Mode2d9Enum:
-      enum:
-      - in_person
-      - remote_demo
-      type: string
-      description: |-
-        * `in_person` - In person
-        * `remote_demo` - Remote (demo — not legally valid RON)
     NotarialAct:
       type: object
       description: |-
@@ -9711,7 +9750,9 @@ components:
           readOnly: true
           nullable: true
         journal_references:
-          type: string
+          type: array
+          items:
+            type: string
           readOnly: true
         created_at:
           type: string
@@ -10764,7 +10805,7 @@ components:
         action:
           $ref: '#/components/schemas/ActionEnum'
         status:
-          $ref: '#/components/schemas/StatusCebEnum'
+          $ref: '#/components/schemas/AppointmentStatusEnum'
         status_reason:
           type: string
         notary:
@@ -10900,7 +10941,7 @@ components:
           minLength: 1
           maxLength: 255
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         tags:
           type: array
           items:
@@ -10938,7 +10979,7 @@ components:
         description:
           type: string
         category:
-          $ref: '#/components/schemas/CategoryBbbEnum'
+          $ref: '#/components/schemas/DocumentCategoryEnum'
         due_date:
           type: string
           format: date
@@ -10969,7 +11010,7 @@ components:
           minLength: 1
           maxLength: 255
         category:
-          $ref: '#/components/schemas/Category15eEnum'
+          $ref: '#/components/schemas/MatterCategoryEnum'
         client:
           type: integer
         team:
@@ -11108,7 +11149,7 @@ components:
           minLength: 1
           maxLength: 200
         category:
-          $ref: '#/components/schemas/CategoryB80Enum'
+          $ref: '#/components/schemas/ServiceCategoryEnum'
         description:
           type: string
         base_price:
@@ -11218,7 +11259,7 @@ components:
           nullable: true
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodBd5Enum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           default: card_demo
     Payment:
       type: object
@@ -11246,7 +11287,7 @@ components:
           readOnly: true
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodBd5Enum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           readOnly: true
         status:
           allOf:
@@ -11315,6 +11356,18 @@ components:
       description: |-
         * `payment` - Payment
         * `refund` - Refund
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - card_demo
+      - mobile_money_demo
+      - bank_transfer
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `card_demo` - Card (demo)
+        * `mobile_money_demo` - Mobile money (demo)
+        * `bank_transfer` - Bank transfer
     PaymentStatusEnum:
       enum:
       - pending
@@ -11359,7 +11412,7 @@ components:
           type: string
           maxLength: 200
         category:
-          $ref: '#/components/schemas/CategoryB80Enum'
+          $ref: '#/components/schemas/ServiceCategoryEnum'
         description:
           type: string
         base_price:
@@ -11393,7 +11446,10 @@ components:
           maxLength: 80
           pattern: ^[-a-zA-Z0-9_]+$
         offices:
-          type: string
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
           readOnly: true
       required:
       - name
@@ -11496,7 +11552,7 @@ components:
           type: string
           maxLength: 200
         category:
-          $ref: '#/components/schemas/CategoryB80Enum'
+          $ref: '#/components/schemas/ServiceCategoryEnum'
         description:
           type: string
         base_price:
@@ -11535,6 +11591,22 @@ components:
       - name
       - tenant
       - updated_at
+    ServiceCategoryEnum:
+      enum:
+      - affidavit
+      - acknowledgment
+      - certified_copy
+      - witnessing
+      - legal_consultation
+      - other
+      type: string
+      description: |-
+        * `affidavit` - Affidavit
+        * `acknowledgment` - Acknowledgment
+        * `certified_copy` - Certified copy
+        * `witnessing` - Witnessing
+        * `legal_consultation` - Legal consultation
+        * `other` - Other (configurable local service)
     ServiceRequest:
       type: object
       description: |-
@@ -11548,7 +11620,7 @@ components:
           minLength: 1
           maxLength: 200
         category:
-          $ref: '#/components/schemas/CategoryB80Enum'
+          $ref: '#/components/schemas/ServiceCategoryEnum'
         description:
           type: string
         base_price:
@@ -11692,52 +11764,6 @@ components:
         * `demo_esignature` - Demo e-signature (no legal validity)
         * `wet_ink` - Wet-ink signature (recorded)
         * `seal` - Notary seal / stamp (recorded)
-    Status990Enum:
-      enum:
-      - intake
-      - conflict_check
-      - open
-      - in_review
-      - closed
-      - archived
-      type: string
-      description: |-
-        * `intake` - Intake
-        * `conflict_check` - Conflict check
-        * `open` - Open
-        * `in_review` - In review
-        * `closed` - Closed
-        * `archived` - Archived
-    StatusCebEnum:
-      enum:
-      - requested
-      - confirmed
-      - rescheduled
-      - cancelled
-      - rejected
-      - returned_for_evidence
-      - completed
-      type: string
-      description: |-
-        * `requested` - Requested
-        * `confirmed` - Confirmed
-        * `rescheduled` - Rescheduled
-        * `cancelled` - Cancelled
-        * `rejected` - Rejected
-        * `returned_for_evidence` - Returned for missing evidence
-        * `completed` - Completed
-    StatusDaaEnum:
-      enum:
-      - todo
-      - in_progress
-      - in_review
-      - done
-      type: string
-      description: |-
-        * `todo` - To do
-        * `in_progress` - In progress
-        * `in_review` - In review
-        * `done` - Done
     TaskComment:
       type: object
       description: |-
@@ -11806,11 +11832,23 @@ components:
           default: ''
       required:
       - decision
+    TaskStatusEnum:
+      enum:
+      - todo
+      - in_progress
+      - in_review
+      - done
+      type: string
+      description: |-
+        * `todo` - To do
+        * `in_progress` - In progress
+        * `in_review` - In review
+        * `done` - Done
     TaskTransitionRequest:
       type: object
       properties:
         status:
-          $ref: '#/components/schemas/StatusDaaEnum'
+          $ref: '#/components/schemas/TaskStatusEnum'
       required:
       - status
     Template:
@@ -12246,3 +12284,24 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+tags:
+- name: auth
+  description: Login (JWT), refresh, logout, registration, invitations, password reset.
+- name: clients
+  description: Client intake & profiles (PDF Â§6 GET/POST /api/clients).
+- name: identity-checks
+  description: Identity verification workflow and review.
+- name: appointments
+  description: Booking, transitions (confirm/reschedule/cancel/reject/return), slots.
+- name: notarial-acts
+  description: Notarial acts and completion guard.
+- name: journal-entries
+  description: Append-only notary journal.
+- name: matters
+  description: Legal matters, conflict checks, tasks.
+- name: documents
+  description: Upload, versions, signed downloads.
+- name: invoices
+  description: Invoices, test-mode payments, refunds.
+- name: reports
+  description: Dashboard overview and CSV export.

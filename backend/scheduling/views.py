@@ -1,6 +1,6 @@
 from datetime import date as date_cls
 
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -61,6 +61,7 @@ class AvailabilityViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
         super().perform_destroy(instance)
 
 
+@extend_schema_view(list=extend_schema(summary="List appointments (PDF §6 GET /api/appointments)"))
 class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
                          viewsets.GenericViewSet):
     """GET/POST /api/appointments, PATCH /api/appointments/{id} (transitions via service layer)."""
@@ -74,7 +75,8 @@ class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins
     search_fields = ["client__full_name", "client__company_name", "service__name"]
     ordering_fields = ["start_at", "created_at", "status"]
 
-    @extend_schema(request=AppointmentCreateSerializer, responses={201: AppointmentSerializer})
+    @extend_schema(summary="Request an appointment (PDF §6 POST /api/appointments)",
+                   request=AppointmentCreateSerializer, responses={201: AppointmentSerializer})
     def create(self, request, *args, **kwargs):
         s = AppointmentCreateSerializer(data=request.data, context=self.get_serializer_context())
         s.is_valid(raise_exception=True)
@@ -94,7 +96,8 @@ class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins
                                            notes=d.get("notes", ""), notary=d.get("notary"))
         return Response(AppointmentSerializer(appt).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=AppointmentPatchSerializer, responses={200: AppointmentSerializer})
+    @extend_schema(summary="Transition or edit an appointment (PDF §6 PATCH /api/appointments/{id})",
+                   request=AppointmentPatchSerializer, responses={200: AppointmentSerializer})
     def partial_update(self, request, *args, **kwargs):
         appt = self.get_object()
         s = AppointmentPatchSerializer(data=request.data, context=self.get_serializer_context())

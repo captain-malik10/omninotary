@@ -79,7 +79,7 @@ class AppointmentSerializer(TenantModelSerializer):
                   "confirmed_by", "confirmed_at", "reminder_sent_at", "allowed_actions", "created_at", "updated_at"]
         read_only_fields = ["end_at", "status", "status_reason", "confirmed_by", "confirmed_at", "reminder_sent_at"]
 
-    def get_allowed_actions(self, obj):
+    def get_allowed_actions(self, obj) -> list[str]:
         return [a for a, (sources, _) in TRANSITIONS.items() if obj.status in sources and a != "complete"]
 
 

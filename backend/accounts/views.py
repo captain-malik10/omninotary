@@ -46,7 +46,8 @@ class LoginView(APIView):
     authentication_classes = []
     throttle_classes = [LoginRateThrottle]
 
-    @extend_schema(request=LoginSerializer, responses={200: dict})
+    @extend_schema(summary="Login — returns JWT access/refresh + profile (PDF §6)", request=LoginSerializer,
+                   responses={200: dict})
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         if not serializer.is_valid():

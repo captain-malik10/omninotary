@@ -27,7 +27,7 @@ class PublicTenantSerializer(serializers.ModelSerializer):
         model = Tenant
         fields = ["name", "slug", "offices"]
 
-    def get_offices(self, obj):
+    def get_offices(self, obj) -> list[dict]:
         return [{"id": o.id, "name": o.name, "address": o.address, "timezone": o.timezone}
                 for o in obj.offices.filter(is_active=True)]
 

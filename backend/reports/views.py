@@ -44,7 +44,7 @@ class OverviewView(APIView):
 
     permission_classes = [IsStaff]
 
-    @extend_schema(parameters=PARAMS, responses={200: dict})
+    @extend_schema(summary="Dashboard overview (PDF §6 GET /api/reports/overview)", parameters=PARAMS, responses={200: dict})
     def get(self, request):
         tenant_id, date_from, date_to = _params(request)
         return Response(services.overview(tenant_id, date_from, date_to,

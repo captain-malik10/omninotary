@@ -1,4 +1,4 @@
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -20,6 +20,7 @@ from .serializers import (
 )
 
 
+@extend_schema_view(list=extend_schema(summary="List invoices (PDF §6 GET /api/invoices)"))
 class InvoiceViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
                      viewsets.GenericViewSet):
     """GET/POST /api/invoices; PATCH (draft lines); issue, pay (test mode), refund, void."""
@@ -42,7 +43,8 @@ class InvoiceViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.Ret
     def filter_for_client(self, qs):
         return qs.filter(client__portal_user=self.request.user).exclude(status=Invoice.Status.DRAFT)
 
-    @extend_schema(request=InvoiceWriteSerializer, responses={201: InvoiceSerializer})
+    @extend_schema(summary="Create an invoice from services (PDF §6 POST /api/invoices)",
+                   request=InvoiceWriteSerializer, responses={201: InvoiceSerializer})
     def create(self, request, *args, **kwargs):
         ctx = self.get_serializer_context()
         s = InvoiceWriteSerializer(data=request.data, context=ctx)
