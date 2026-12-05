@@ -24,3 +24,7 @@ coverage.xml
 htmlcov/
 logs/
 backend/staticfiles/
+
+# demo recordings (large binaries; not committed)
+docs/demo/*.mp4
+docs/demo/raw/
