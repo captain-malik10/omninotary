@@ -141,9 +141,11 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
     "DEFAULT_THROTTLE_CLASSES": [
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        "core.throttles.ProxyAwareAnonRateThrottle",
+        "core.throttles.ProxyAwareUserRateThrottle",
     ],
+    # One reverse proxy (Nginx) in front of Gunicorn; the throttles use core.net.client_ip (D74).
+    "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
         "anon": env("THROTTLE_ANON", default="60/min"),
         "user": env("THROTTLE_USER", default="600/min"),
@@ -216,6 +218,8 @@ SPECTACULAR_SETTINGS = {
 # --- CORS / CSRF ---
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
+# Peers allowed to set X-Forwarded-For (Nginx on the same host). See core/net.py.
+TRUSTED_PROXIES = env.list("TRUSTED_PROXIES", default=["127.0.0.1", "::1"])
 
 # --- Email ---
 # Console backend by default (emails printed to the server log). For real delivery set EMAIL_BACKEND to

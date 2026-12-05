@@ -130,3 +130,42 @@ def test_rotated_refresh_token_cannot_be_reused(firm_a):
     assert replay.status_code == 401  # old token blacklisted after rotation
     r2 = api().post("/api/auth/refresh", {"refresh": r1.data["refresh"]}, format="json")
     assert r2.status_code == 200  # the new one works (and rotates again)
+
+
+def test_forged_x_forwarded_for_does_not_reset_login_throttle(firm_a):
+    """D74: rotating a fake X-Forwarded-For must not give an attacker a fresh throttle bucket."""
+    from rest_framework.test import APIClient
+
+    def attempt(xff, remote):
+        return (
+            APIClient(REMOTE_ADDR=remote)
+            .post(
+                "/api/auth/login",
+                {"email": "x@example.com", "password": "nope"},
+                format="json",
+                HTTP_X_FORWARDED_FOR=xff,
+            )
+            .status_code
+        )
+
+    # Direct client (not a trusted proxy): X-Forwarded-For is ignored entirely.
+    codes = [attempt(f"10.0.0.{i}", "198.51.100.9") for i in range(12)]
+    assert 429 in codes
+    # Behind Nginx (peer 127.0.0.1): only the last, proxy-written entry counts; forged first entries are ignored.
+    codes = [attempt(f"10.9.9.{i}, 203.0.113.7", "127.0.0.1") for i in range(12)]
+    assert 429 in codes
+
+
+def test_audit_ip_is_not_spoofable(firm_a):
+    from rest_framework.test import APIClient
+
+    from audit.models import AuditEvent
+
+    APIClient(REMOTE_ADDR="198.51.100.20").post(
+        "/api/auth/login",
+        {"email": firm_a.notary.email, "password": PASSWORD},
+        format="json",
+        HTTP_X_FORWARDED_FOR="6.6.6.6",
+    )
+    ev = AuditEvent.objects.filter(action="auth.login", actor=firm_a.notary).latest("created_at")
+    assert ev.ip_address == "198.51.100.20"

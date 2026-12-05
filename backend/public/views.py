@@ -6,11 +6,11 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from accounts.models import Office, Tenant
 from audit.services import log_event
+from core.throttles import LoginRateThrottle
 from clients.models import Client, ClientConsent
 from documents.models import Document
 from documents.services import create_document
@@ -120,8 +120,8 @@ class PublicSlotsView(APIView):
         return Response({"service": service.pk, "date": day.isoformat(), "slots": [seen[k] for k in sorted(seen)]})
 
 
-class PublicAppointmentRequestThrottle(AnonRateThrottle):
-    scope = "login"  # strict anonymous rate (10/min by default)
+class PublicAppointmentRequestThrottle(LoginRateThrottle):
+    """Strict anonymous rate (login scope, 10/min by default), keyed by the real client IP."""
 
 
 class PublicAppointmentRequestView(APIView):

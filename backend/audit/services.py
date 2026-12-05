@@ -1,17 +1,15 @@
 import logging
 
+from core.net import client_ip
+
 from .models import AuditEvent
 
 logger = logging.getLogger(__name__)
 
 
 def _client_ip(request):
-    if request is None:
-        return None
-    fwd = request.META.get("HTTP_X_FORWARDED_FOR")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
+    # Proxy-aware and not spoofable: last X-Forwarded-For entry only from a trusted proxy, else REMOTE_ADDR (D74).
+    return client_ip(request)
 
 
 def log_event(request, action, obj=None, metadata=None, *, actor=None, tenant=None):
