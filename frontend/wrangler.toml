@@ -14,12 +14,12 @@ directory = "./dist"
 binding = "ASSETS"
 # Deep links (/dashboard, /matters/12, ...) get index.html
 not_found_handling = "single-page-application"
-# Only these paths reach the Worker code (proxy); everything else is a static asset / SPA fallback.
-run_worker_first = ["/api/*", "/admin/*", "/static/*"]
+# Only these paths reach the Worker code (proxy; /media = 404); everything else is a static asset / SPA fallback.
+run_worker_first = ["/api/*", "/admin/*", "/static/*", "/media/*"]
 
 [vars]
 # Public base URL of the Render web service (no trailing slash). Not a secret.
-API_ORIGIN = "https://omninotary-api.onrender.com"
+API_ORIGIN = "https://omninotary-api-fsp5.onrender.com"
 
 [observability]
 enabled = true

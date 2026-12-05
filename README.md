@@ -1,5 +1,21 @@
 # OmniNotary & Legal Services — OmniTeckno Full-Stack Developer Challenge (Project 17)
 
+## Live demo
+- **App:** https://omninotary.snuchatbot.workers.dev
+- **API docs (Swagger):** https://omninotary.snuchatbot.workers.dev/api/docs/
+- **Demo accounts:** all listed in [docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md), and every account uses the password **`Demo@12345`**. Examples:
+
+| Role | Email |
+|------|-------|
+| Firm admin | `admin@benadir.example.com` |
+| Notary | `notary1@benadir.example.com` |
+| Lawyer | `lawyer1@benadir.example.com` |
+| Client | `client.d@benadir.example.com` |
+
+> **The first load may take about 1 minute.** The free hosting wakes up after a period without traffic. All data is synthetic and every integration is a demo or test mode.
+
+Hosting: Cloudflare Worker (app + `/api` proxy) → Render (Django API) → Supabase PostgreSQL. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 A secure, multi-tenant platform for notary offices, law firms and their clients. It covers appointments, identity checks,
 documents and templates, notarial acts with an append-only journal, legal matters (conflict checks, tasks, deadlines,
 approvals), invoicing and payments in test mode, a client portal with secure messaging, reports, and a full audit trail.
@@ -195,7 +211,7 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
 - **Email:** console backend by default; SMTP is configurable from `.env` (see *Email* above).
 - **Incomplete / honest status:**
-  - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`). The free Render + Supabase + Cloudflare setup is ready to deploy; the Render service sleeps when idle (first request about 1 minute).
+  - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`). The free Render + Supabase + Cloudflare setup **is live** (see *Live demo* at the top); the Render service sleeps when idle (first request about 1 minute).
   - **The demo video is not committed.** `scripts/record_demo_video.cjs` records it from a running instance.
   - **Browser tests are a focused suite** (10 Playwright tests: key journeys, session, responsive layout, accessibility), not exhaustive UI coverage. The CI `e2e` job is non-blocking until it has run green on GitHub.
   - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and live updates use 20 s polling, not push.

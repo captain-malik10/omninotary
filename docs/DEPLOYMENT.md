@@ -178,12 +178,24 @@ powershell -ExecutionPolicy Bypass -File scripts\start_public_demo.ps1 -Reseed  
 ## Render + Supabase + Cloudflare (free, permanent)
 The app runs without this PC, on free tiers only (DECISIONS D79).
 
+**Live now:**
+
+| What | URL |
+|------|-----|
+| App (Cloudflare Worker) | https://omninotary.snuchatbot.workers.dev |
+| Swagger | https://omninotary.snuchatbot.workers.dev/api/docs/ |
+| API origin (Render; browsers never call it directly) | https://omninotary-api-fsp5.onrender.com |
+| Database | Supabase project in eu-central-1; Session pooler `aws-0-eu-central-1.pooler.supabase.com:5432` |
+
+The Render service runs in **Oregon (us-west)**. It was created through the Render connector, which didn't use `region: frankfurt` from `render.yaml`. Warm API calls through the Worker take about 230 ms. To cut the cross-Atlantic database round trips, recreate the service in Frankfurt later; Render can't move an existing service.
+
 ```
-Browser ──HTTPS──▶ Cloudflare Worker  omninotary.<subdomain>.workers.dev   (frontend/wrangler.toml, frontend/worker/index.ts)
+Browser ──HTTPS──▶ Cloudflare Worker  omninotary.snuchatbot.workers.dev   (frontend/wrangler.toml, frontend/worker/index.ts)
                     ├─ /, /assets, deep links → React build (Workers static assets, SPA fallback)
-                    └─ /api/*, /admin/*, /static/* ──HTTPS──▶ Render web service omninotary-api.onrender.com  (render.yaml)
+                    ├─ /media/*              → 404 (files only via signed /api/files/<token>)
+                    └─ /api/*, /admin/*, /static/* ──HTTPS──▶ Render web service omninotary-api-fsp5.onrender.com  (render.yaml)
                                                               gunicorn → Django (API, admin, Swagger, WhiteNoise /static)
-                                                                 └──TLS──▶ Supabase PostgreSQL (Session pooler, IPv4)
+                                                                 └──TLS──▶ Supabase PostgreSQL (Session pooler, IPv4, role omninotary_app)
 ```
 - **One origin, no CORS:** the browser only ever talks to the `workers.dev` URL. The Worker proxies the API server-side and sets `X-Forwarded-For` (visitor IP), `X-Forwarded-Proto` and `X-Forwarded-Host`.
 - **Absolute URLs:** Django (`USE_X_FORWARDED_HOST=True`) builds signed download links and redirects on the `workers.dev` host. As a safety net, the Worker also rewrites any leftover `onrender.com` URL in `Location` headers and JSON bodies.
@@ -197,16 +209,26 @@ Browser ──HTTPS──▶ Cloudflare Worker  omninotary.<subdomain>.workers.d
    - **Region:** **Central EU (Frankfurt)**, which is the same region as the Render service in `render.yaml`.
 2. Wait until the project is ready.
 3. Go to **Database → Extensions**, search `btree_gist` and switch it **on**. The default schema `extensions` is fine. The migration uses `CREATE EXTENSION IF NOT EXISTS` and skips it if it's already there.
-4. Click **Connect** (top bar) and open the **Connection String** tab (type **URI**).
-5. Under **Session pooler**, copy the URI. It looks like:
-   `postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`
+4. **Dedicated application role (used by this project).** The app doesn't connect as `postgres`. It uses its own login role, **`omninotary_app`**, which owns the application tables in schema `public`. The `postgres` role has been granted `omninotary_app`, so an admin session can also manage those tables.
+   - The default privileges for `anon`/`authenticated` on schema `public` were **revoked on purpose**, so the Supabase Data API exposes nothing. **Don't re-grant them.**
+   - To set up such a role on a new project, use the SQL editor. Choose your own strong password and never commit it:
+     ```sql
+     CREATE ROLE omninotary_app LOGIN PASSWORD '<strong password>';
+     GRANT USAGE, CREATE ON SCHEMA public TO omninotary_app;
+     GRANT USAGE ON SCHEMA extensions TO omninotary_app;   -- btree_gist lives there
+     GRANT omninotary_app TO postgres;
+     ```
+5. Click **Connect** (top bar), open the **Connection String** tab (type **URI**), and use the **Session pooler**.
+   - For this project, the pooler host is **`aws-0-eu-central-1.pooler.supabase.com`, port 5432**.
+   - Through the pooler, the user name is `<role>.<project-ref>`. The app's string therefore has this form:
+     `postgresql://omninotary_app.<project-ref>:<password>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres`
 
-   Use the **Session pooler** (port 5432), not:
+   Use the **Session pooler**, not:
    - **Direct connection**, which is IPv6-only and unreachable from Render;
    - the **Transaction pooler** (port 6543).
-6. Replace `[YOUR-PASSWORD]` with the database password, without the brackets. If the password contains `@ : / ? # % &`, URL-encode those characters, or reset the password to letters and digits only.
+6. Insert the password without brackets. If it contains `@ : / ? # % &`, URL-encode those characters, or use letters and digits only.
 
-   Keep this string secret. It goes only into the Render dashboard, never into git.
+   Keep this string secret. It goes only into the Render dashboard (`DATABASE_URL`), never into git, a file or a chat.
 
 ### b) Render (API)
 1. Push the repository to GitHub; it must contain `render.yaml` at the root.
@@ -215,13 +237,13 @@ Browser ──HTTPS──▶ Cloudflare Worker  omninotary.<subdomain>.workers.d
 4. **Blueprint Name:** `omninotary`. Render reads `render.yaml` and lists one web service, `omninotary-api` (Free, Frankfurt).
 5. In the **DATABASE_URL** field, paste the Supabase Session pooler string from step a6. `SECRET_KEY` is generated by Render; everything else comes from `render.yaml`.
 6. Click **Deploy Blueprint** (labelled **Apply** on some accounts). The first deploy installs the requirements and runs `collectstatic`, then on start runs `migrate` and seeds the demo data. This takes about 3–6 minutes.
-7. Wait until the service shows **Live**. Note its URL, normally `https://omninotary-api.onrender.com`. If Render added a suffix because the name was taken, use that URL in step c3.
-8. Check `https://omninotary-api.onrender.com/api/docs/`. Swagger should load. The **Logs** tab shows `Demo ready…` on the first start and `Demo data already present; skipping seed` after later restarts.
+7. Wait until the service shows **Live**. Note its URL; Render adds a suffix when the name is taken. **This project: `https://omninotary-api-fsp5.onrender.com`.** Use it in step c3.
+8. Check `<service URL>/api/docs/`. Swagger should load. Some networks (e.g. this office connection) can't reach Render origins directly; then check through the Worker URL instead. The **Logs** tab shows `Demo ready…` on the first start and `Demo data already present; skipping seed` after later restarts.
 
 **Resetting the demo data.** Render's **Shell** tab is available on paid instance types only. On the free plan, run the reset from this PC against Supabase. Files live in the database, so this is a complete reset:
 ```powershell
 cd C:\Users\MALIK\Desktop\omninotary\backend
-$env:DATABASE_URL = "<paste the Supabase Session pooler string>"   # only in this window, never saved to a file
+$env:DATABASE_URL = "<Session pooler string: omninotary_app.<ref> or your own postgres.<ref>>"   # this window only, never in a file
 $env:FILE_STORAGE = "database"
 $env:ALLOW_DEMO_RESET = "True"
 .\.venv\Scripts\python.exe manage.py reset_demo --yes --reseed     # takes a few minutes over the internet
@@ -237,14 +259,14 @@ On a paid instance, run `python manage.py reset_demo --yes --reseed` in the **Sh
    npm install
    npx wrangler login        # opens the browser: click "Allow"
    ```
-3. Check `API_ORIGIN` in `frontend/wrangler.toml`. The default is `https://omninotary-api.onrender.com` (no trailing slash). Change it if Render gave the service a different URL, or pass `--var API_ORIGIN:https://<your-service>.onrender.com` to the deploy command. It isn't a secret.
+3. Check `API_ORIGIN` in `frontend/wrangler.toml` (no trailing slash). **This project: `https://omninotary-api-fsp5.onrender.com`.** Change it if Render gave the service a different URL, or pass `--var API_ORIGIN:https://<your-service>.onrender.com` to the deploy command. It isn't a secret.
 4. Deploy:
    ```powershell
    npx wrangler deploy       # runs `npm run build` first, then uploads dist/ + the Worker
    ```
-   On the first deploy, Wrangler may ask you to register a `workers.dev` subdomain for your account (any free name). It prints the URL: `https://omninotary.<your-subdomain>.workers.dev`.
+   On the first deploy, Wrangler may ask you to register a `workers.dev` subdomain for your account (any free name). It prints the URL, `https://omninotary.<your-subdomain>.workers.dev`. **This project: `https://omninotary.snuchatbot.workers.dev`** (the account already had the `snuchatbot` subdomain).
 5. Open that URL and sign in with a demo account (`docs/DEMO_ACCOUNTS.md`, password `Demo@12345`).
-6. Optional: in Render → `omninotary-api` → **Environment**, add `FRONTEND_URL=https://omninotary.<your-subdomain>.workers.dev`, so links in (console) emails point at the app. Save; Render redeploys.
+6. Optional: in Render → `omninotary-api` → **Environment**, add `FRONTEND_URL=https://omninotary.snuchatbot.workers.dev`, so links in (console) emails point at the app. Save; Render redeploys.
 
 **Updating later:**
 - **Backend:** push to GitHub; Render auto-deploys.

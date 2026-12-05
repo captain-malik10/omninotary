@@ -83,6 +83,8 @@ async function proxy(request: Request, url: URL, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // Uploaded files are never public: only signed /api/files/<token> links serve them.
+    if (/^\/media(\/|$)/.test(url.pathname)) return errorResponse(404, "not_found", "Not found.");
     if (isProxied(url.pathname)) return proxy(request, url, env);
     return env.ASSETS.fetch(request);
   },
