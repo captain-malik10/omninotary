@@ -181,7 +181,7 @@ function Jurisdiction() {
     <Card title="Jurisdiction settings (JSON)">
       <p className="mb-2 text-sm text-slate-600">Legal validity, e-signature recognition, remote notarization, retention and ID validity are jurisdiction-dependent and configurable here. Nothing claims legal validity by default.</p>
       <Textarea aria-label="Jurisdiction settings JSON" rows={14} className="font-mono text-xs" value={value} onChange={(e) => { setText(e.target.value); try { JSON.parse(e.target.value); setErr(""); } catch { setErr("Invalid JSON"); } }} />
-      {err && <p className="mt-1 text-xs text-danger">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-700">{err}</p>}
       <Button className="mt-3" disabled={!!err} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
     </Card>
   );

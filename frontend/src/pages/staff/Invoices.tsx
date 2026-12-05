@@ -32,7 +32,7 @@ export function InvoicesPage() {
             { key: "status", header: "Status", render: (r) => <StatusPill status={r.status} /> },
             { key: "total", header: "Total", render: (r) => money(r.total, r.currency), sortValue: (r) => Number(r.total) },
             { key: "amount_paid", header: "Paid", render: (r) => money(r.amount_paid, r.currency), hideOnMobile: true },
-            { key: "due_date", header: "Due", render: (r) => <span className={r.due_date && new Date(r.due_date) < new Date() && ["issued", "partially_paid"].includes(r.status) ? "font-semibold text-danger" : ""}>{d(r.due_date)}</span> },
+            { key: "due_date", header: "Due", render: (r) => <span className={r.due_date && new Date(r.due_date) < new Date() && ["issued", "partially_paid"].includes(r.status) ? "font-semibold text-red-700" : ""}>{d(r.due_date)}</span> },
           ]} />
       </Card>
       {current && <InvoiceDrawer inv={current} onClose={() => setOpen(null)} />}

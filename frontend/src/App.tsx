@@ -1,27 +1,45 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell, RequireAuth, RoleHome } from "./layout/AppShell";
-import { AcceptInvitePage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from "./pages/auth/AuthPages";
-import { NotaryWorkbench } from "./pages/notary/NotaryWorkbench";
-import { MatterDetail, MattersList, MyReviews } from "./pages/lawyer/Lawyer";
-import { Dashboard } from "./pages/admin/Dashboard";
-import {
-  PortalBookings, PortalDocuments, PortalIdentity, PortalInvoices, PortalMatters, PortalMessages, PortalOverview,
-} from "./pages/portal/Portal";
-import { FirmPage, HomePage, RequestSuccess } from "./pages/public/Public";
-import { CalendarPage } from "./pages/staff/Calendar";
-import { ClientDetail, ClientsPage } from "./pages/staff/Clients";
-import { TemplatesPage } from "./pages/staff/Templates";
-import { InvoicesPage } from "./pages/staff/Invoices";
-import { ReportsPage } from "./pages/staff/Reports";
-import { SettingsPage } from "./pages/staff/Settings";
-import { TenantsPage } from "./pages/staff/Platform";
-import { NotificationsPage } from "./pages/staff/Notifications";
 import type { Role } from "./lib/auth";
+import { Spinner } from "./components/ui";
+
+// Route-level code splitting: each screen is its own chunk, loaded on first visit.
+const AcceptInvitePage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.AcceptInvitePage })));
+const ForgotPasswordPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const LoginPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.RegisterPage })));
+const ResetPasswordPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.ResetPasswordPage })));
+const NotaryWorkbench = lazy(() => import("./pages/notary/NotaryWorkbench").then((m) => ({ default: m.NotaryWorkbench })));
+const MatterDetail = lazy(() => import("./pages/lawyer/Lawyer").then((m) => ({ default: m.MatterDetail })));
+const MattersList = lazy(() => import("./pages/lawyer/Lawyer").then((m) => ({ default: m.MattersList })));
+const MyReviews = lazy(() => import("./pages/lawyer/Lawyer").then((m) => ({ default: m.MyReviews })));
+const Dashboard = lazy(() => import("./pages/admin/Dashboard").then((m) => ({ default: m.Dashboard })));
+const PortalBookings = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalBookings })));
+const PortalDocuments = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalDocuments })));
+const PortalIdentity = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalIdentity })));
+const PortalInvoices = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalInvoices })));
+const PortalMatters = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalMatters })));
+const PortalMessages = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalMessages })));
+const PortalOverview = lazy(() => import("./pages/portal/Portal").then((m) => ({ default: m.PortalOverview })));
+const FirmPage = lazy(() => import("./pages/public/Public").then((m) => ({ default: m.FirmPage })));
+const HomePage = lazy(() => import("./pages/public/Public").then((m) => ({ default: m.HomePage })));
+const RequestSuccess = lazy(() => import("./pages/public/Public").then((m) => ({ default: m.RequestSuccess })));
+const CalendarPage = lazy(() => import("./pages/staff/Calendar").then((m) => ({ default: m.CalendarPage })));
+const ClientDetail = lazy(() => import("./pages/staff/Clients").then((m) => ({ default: m.ClientDetail })));
+const ClientsPage = lazy(() => import("./pages/staff/Clients").then((m) => ({ default: m.ClientsPage })));
+const TemplatesPage = lazy(() => import("./pages/staff/Templates").then((m) => ({ default: m.TemplatesPage })));
+const InvoicesPage = lazy(() => import("./pages/staff/Invoices").then((m) => ({ default: m.InvoicesPage })));
+const ReportsPage = lazy(() => import("./pages/staff/Reports").then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import("./pages/staff/Settings").then((m) => ({ default: m.SettingsPage })));
+const TenantsPage = lazy(() => import("./pages/staff/Platform").then((m) => ({ default: m.TenantsPage })));
+const NotificationsPage = lazy(() => import("./pages/staff/Notifications").then((m) => ({ default: m.NotificationsPage })));
 
 const STAFF: Role[] = ["firm_admin", "notary", "lawyer", "assistant"];
 
 export default function App() {
   return (
+    <Suspense fallback={<Spinner label="Loading…" />}>
     <Routes>
       {/* public */}
       <Route path="/" element={<HomePage />} />
@@ -62,5 +80,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
+    </Suspense>
   );
 }

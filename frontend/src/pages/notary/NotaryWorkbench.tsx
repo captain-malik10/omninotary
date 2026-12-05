@@ -63,7 +63,7 @@ function AppointmentsTab() {
           { key: "start_at", header: "When", render: (r) => dt(r.start_at), sortValue: (r) => r.start_at },
           { key: "client_name", header: "Client" },
           { key: "service_name", header: "Service" },
-          { key: "notary_name", header: "Notary", render: (r) => r.notary_name ?? <span className="text-slate-400">unassigned</span> },
+          { key: "notary_name", header: "Notary", render: (r) => r.notary_name ?? <span className="text-slate-500">unassigned</span> },
           { key: "mode", header: "Mode", render: (r) => <span>{label(r.mode)} {r.mode === "remote_demo" && <DemoBadge />}</span>, hideOnMobile: true },
           { key: "status", header: "Status", render: (r) => <span title={r.status_reason}><StatusPill status={r.status} /></span> },
           { key: "fee", header: "Fee", render: (r) => (r.fee ? `$${r.fee}` : "—"), hideOnMobile: true },

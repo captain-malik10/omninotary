@@ -42,7 +42,7 @@ export function CalendarPage() {
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {days.map((day, i) => (
           <section key={i} className={`card min-h-[10rem] p-2 ${isSameDay(day, new Date()) ? "ring-2 ring-brand" : ""}`} aria-label={format(day, "EEEE d MMMM")}>
-            <h2 className="mb-2 text-xs font-semibold uppercase text-slate-500">{format(day, "EEE d MMM")}{day.getDay() === 5 && <span className="ml-1 normal-case text-slate-400">(closed)</span>}</h2>
+            <h2 className="mb-2 text-xs font-semibold uppercase text-slate-500">{format(day, "EEE d MMM")}{day.getDay() === 5 && <span className="ml-1 normal-case text-slate-500">(closed)</span>}</h2>
             <ul className="space-y-1">
               {byDay[i].map((a) => (
                 <li key={a.id}>
@@ -53,7 +53,7 @@ export function CalendarPage() {
                   </button>
                 </li>
               ))}
-              {byDay[i].length === 0 && <li className="text-xs text-slate-400">—</li>}
+              {byDay[i].length === 0 && <li className="text-xs text-slate-500">—</li>}
             </ul>
           </section>
         ))}

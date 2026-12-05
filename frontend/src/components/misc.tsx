@@ -86,7 +86,7 @@ export function FileUpload({ onFile, file, label: text = "Choose a file", multip
       </button>
       <input ref={ref} type="file" className="sr-only" aria-label={text} multiple={multiple}
         accept=".pdf,.png,.jpg,.jpeg,.docx" onChange={(e) => check(e.target.files)} />
-      {err && <p className="mt-1 text-xs text-danger" role="alert">{err}</p>}
+      {err && <p className="mt-1 text-xs text-red-700" role="alert">{err}</p>}
     </div>
   );
 }

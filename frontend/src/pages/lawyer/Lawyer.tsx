@@ -63,7 +63,7 @@ function UpcomingStrip() {
               return (
                 <li key={x.id} className="flex justify-between gap-2">
                   <Link to={`/matters/${x.matter}`} className="hover:underline"><span className="font-mono text-xs">{x.matter_number}</span> {x.title}</Link>
-                  <span className={overdue ? "font-semibold text-danger" : "text-slate-600"}>{overdue ? "OVERDUE · " : ""}{dt(x.due_at)}</span>
+                  <span className={overdue ? "font-semibold text-red-700" : "text-slate-600"}>{overdue ? "OVERDUE · " : ""}{dt(x.due_at)}</span>
                 </li>
               );
             })}
@@ -76,7 +76,7 @@ function UpcomingStrip() {
             {(overdueTasks.data ?? []).slice(0, 6).map((t) => (
               <li key={t.id} className="flex justify-between gap-2">
                 <Link to={`/matters/${t.matter}`} className="hover:underline">{t.title}</Link>
-                <span className="text-danger">{d(t.due_date)} · {t.assignee_name ?? "unassigned"}</span>
+                <span className="text-red-700">{d(t.due_date)} · {t.assignee_name ?? "unassigned"}</span>
               </li>
             ))}
           </ul>
@@ -288,7 +288,7 @@ function Tasks({ m }: { m: Row }) {
         { key: "title", header: "Task", render: (r) => <span>{r.title} {r.is_restricted && <Lock className="inline h-3 w-3 text-red-600" aria-label="restricted" />}</span> },
         { key: "priority", header: "Priority", render: (r) => <StatusPill status={r.priority} />, sortValue: (r) => r.priority_rank },
         { key: "assignee_name", header: "Assignee", render: (r) => r.assignee_name ?? "—" },
-        { key: "due_date", header: "Due", render: (r) => <span className={r.is_overdue ? "font-semibold text-danger" : ""}>{d(r.due_date)}</span> },
+        { key: "due_date", header: "Due", render: (r) => <span className={r.is_overdue ? "font-semibold text-red-700" : ""}>{d(r.due_date)}</span> },
         { key: "status", header: "Status", render: (r) => <span><StatusPill status={r.status} />{r.requires_review && <Chip className="ml-1">review</Chip>}</span> },
         { key: "actions", header: "Actions", render: (r) => (
           <span className="flex flex-wrap gap-1">
@@ -364,7 +364,7 @@ function Deadlines({ m }: { m: Row }) {
       </div>
       <DataTable rows={q.data} loading={q.isLoading} columns={[
         { key: "title", header: "Title" }, { key: "kind", header: "Kind", render: (r) => label(r.kind) },
-        { key: "due_at", header: "Due", render: (r) => <span className={r.status === "pending" && new Date(r.due_at) < new Date() ? "font-semibold text-danger" : ""}>{dt(r.due_at)}</span>, sortValue: (r) => r.due_at },
+        { key: "due_at", header: "Due", render: (r) => <span className={r.status === "pending" && new Date(r.due_at) < new Date() ? "font-semibold text-red-700" : ""}>{dt(r.due_at)}</span>, sortValue: (r) => r.due_at },
         { key: "remind_days_before", header: "Reminder", render: (r) => `${r.remind_days_before} d before${r.reminder_sent_at ? " · sent" : ""}` },
         { key: "status", header: "Status", render: (r) => <StatusPill status={r.status} /> },
         { key: "a", header: "", render: (r) => r.status === "pending" && <Button size="sm" variant="secondary" onClick={() => met.mutate(r.id)}>Mark met</Button> },

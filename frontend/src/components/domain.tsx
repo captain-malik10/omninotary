@@ -21,7 +21,7 @@ const ACTION_LABEL: Record<string, string> = {
 export function AppointmentActions({ appt, notaries, compact }: { appt: Row; notaries: Row[]; compact?: boolean }) {
   const [action, setAction] = useState<string | null>(null);
   const actions: string[] = appt.allowed_actions ?? [];
-  if (!actions.length) return <span className="text-xs text-slate-400">—</span>;
+  if (!actions.length) return <span className="text-xs text-slate-500">—</span>;
   return (
     <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
       {actions.map((a) => (

@@ -58,7 +58,7 @@ export function DataTable<T extends Record<string, any>>({
           {searchKeys && (
             <label className="relative w-full max-w-xs">
               <span className="sr-only">Search</span>
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" aria-hidden />
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" aria-hidden />
               <input className="input pl-8" placeholder="Search…" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
             </label>
           )}

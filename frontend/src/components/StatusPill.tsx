@@ -56,7 +56,7 @@ export const STATUS_HEX: Record<string, string> = {
 };
 
 export function StatusPill({ status, className = "" }: { status?: string | null; className?: string }) {
-  if (!status) return <span className="text-slate-400">—</span>;
+  if (!status) return <span className="text-slate-500">—</span>;
   return (
     <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONES[status] ?? "bg-slate-100 text-slate-700"} ${className}`}>
       {label(status)}

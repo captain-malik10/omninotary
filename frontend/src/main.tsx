@@ -10,6 +10,7 @@ import "@fontsource/poppins/500.css";
 import "@fontsource/poppins/600.css";
 import "./theme.css";
 import { AuthProvider } from "./lib/auth";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import App from "./App";
 
 const queryClient = new QueryClient({
@@ -21,7 +22,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
           <Toaster richColors position="top-right" closeButton />
         </AuthProvider>
       </BrowserRouter>

@@ -9,8 +9,8 @@ type Variant = "primary" | "secondary" | "danger" | "ghost" | "success";
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand-dark text-white hover:bg-[#003a96] focus-visible:outline-brand",
   secondary: "bg-white text-slate-800 border border-slate-300 hover:bg-slate-50",
-  danger: "bg-danger text-white hover:bg-red-600",
-  success: "bg-success text-white hover:bg-emerald-600",
+  danger: "bg-red-700 text-white hover:bg-red-800",
+  success: "bg-emerald-700 text-white hover:bg-emerald-800",
   ghost: "text-slate-700 hover:bg-slate-100",
 };
 
@@ -42,7 +42,7 @@ export function Field({ label, error, hint, children, htmlFor }: {
       <label className="label" htmlFor={htmlFor}>{label}</label>
       {children}
       {hint && !error && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-danger" role="alert">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-700" role="alert">{error}</p>}
     </div>
   );
 }

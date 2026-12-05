@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -150,7 +150,7 @@ export function AppShell() {
                     onClick={() => { setMenu(false); navigate(user.role === "client" ? "/portal/profile" : "/settings"); }}>
                     <UserRound className="h-4 w-4" /> Profile
                   </button>
-                  <button role="menuitem" className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm text-danger hover:bg-red-50"
+                  <button role="menuitem" className="flex w-full items-center gap-2 rounded px-3 py-2 text-sm text-red-700 hover:bg-red-50"
                     onClick={async () => { await logout(); navigate("/login"); }}>
                     <LogOut className="h-4 w-4" /> Sign out
                   </button>
@@ -158,7 +158,9 @@ export function AppShell() {
               )}
             </div>
           </header>
-          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden p-3 sm:p-6"><Outlet /></main>
+          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden p-3 sm:p-6">
+            <Suspense fallback={<Spinner label="Loading…" />}><Outlet /></Suspense>
+          </main>
         </div>
       </div>
     </div>

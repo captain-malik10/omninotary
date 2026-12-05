@@ -133,7 +133,7 @@ export function AcceptInvitePage() {
         <Input label="Phone (optional)" {...register("phone")} />
         <Input label="Password" type="password" autoComplete="new-password" {...register("password")} error={errors.password?.message} />
         <Button type="submit" className="w-full" loading={isSubmitting} disabled={!params.get("token")}>Join</Button>
-        {!params.get("token") && <p className="text-xs text-danger">The invitation link is missing its token.</p>}
+        {!params.get("token") && <p className="text-xs text-red-700">The invitation link is missing its token.</p>}
       </form>
     </AuthLayout>
   );
