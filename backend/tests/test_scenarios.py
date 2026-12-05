@@ -597,3 +597,61 @@ def test_scenario_8_admin_filters_audit_events_and_exports_report(firm_a, firm_b
 
     # Non-admin staff cannot read the audit log
     assert api(firm_a.lawyer).get("/api/audit-events").status_code == 403
+
+
+# ---------------------------------------------------------------- D75 hardening
+def test_linked_old_verified_check_cannot_override_newer_rejected_one(firm_a):
+    id_doc, orig_doc = verified_client_with_evidence(firm_a, firm_a.client)
+    old_check = firm_a.client.identity_checks.get()
+    # A newer check is submitted and rejected
+    r = api(firm_a.assistant).post(
+        "/api/identity-checks",
+        {"client": firm_a.client.pk, "id_type": "passport", "id_number": "DEMO-ID-0777"},
+        format="json",
+    )
+    api(firm_a.notary).post(
+        f"/api/identity-checks/{r.data['id']}/review",
+        {"decision": "reject", "rejection_reason": "Expired passport"},
+        format="json",
+    )
+    r = api(firm_a.notary).post(
+        "/api/notarial-acts",
+        {
+            "client": firm_a.client.pk,
+            "service": firm_a.affidavit.pk,
+            "act_type": "affidavit",
+            "evidence": [id_doc, orig_doc],
+            "identity_check": old_check.pk,
+        },
+        format="json",
+    )
+    assert r.status_code == 201, r.content
+    r = api(firm_a.notary).post(f"/api/notarial-acts/{r.data['id']}/complete")
+    assert r.status_code == 409
+    assert [m["code"] for m in r.data["error"]["details"]["missing"]] == ["identity_not_verified"]
+    assert "rejected" in r.data["error"]["details"]["missing"][0]["message"]
+
+
+def test_only_firm_admin_can_reassign_act_notary(firm_a):
+    act = (
+        api(firm_a.notary)
+        .post(
+            "/api/notarial-acts",
+            {"client": firm_a.client.pk, "service": firm_a.affidavit.pk, "act_type": "affidavit"},
+            format="json",
+        )
+        .data["id"]
+    )
+    # Another notary cannot take the act over
+    r = api(firm_a.notary2).patch(f"/api/notarial-acts/{act}", {"notary": firm_a.notary2.pk}, format="json")
+    assert r.status_code == 403
+    # Firm admin can, and it is audited
+    r = api(firm_a.admin).patch(f"/api/notarial-acts/{act}", {"notary": firm_a.notary2.pk}, format="json")
+    assert r.status_code == 200 and r.data["notary"] == firm_a.notary2.pk
+    from audit.models import AuditEvent
+
+    ev = AuditEvent.objects.get(action="notarial_act.notary_reassigned", object_id=str(act))
+    assert ev.metadata == {"from": firm_a.notary.pk, "to": firm_a.notary2.pk}
+    # Other edits by the assigned notary still work
+    r = api(firm_a.notary2).patch(f"/api/notarial-acts/{act}", {"location": "Room 3"}, format="json")
+    assert r.status_code == 200

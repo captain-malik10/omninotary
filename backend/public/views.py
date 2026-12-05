@@ -10,8 +10,8 @@ from rest_framework.views import APIView
 
 from accounts.models import Office, Tenant
 from audit.services import log_event
-from core.throttles import LoginRateThrottle
 from clients.models import Client, ClientConsent
+from core.throttles import LoginRateThrottle
 from documents.models import Document
 from documents.services import create_document
 from scheduling.models import Appointment, Service

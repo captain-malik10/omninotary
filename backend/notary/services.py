@@ -44,16 +44,9 @@ def completion_blockers(act, user):
     if act.status not in (NotarialAct.Status.DRAFT, NotarialAct.Status.IN_PROGRESS):
         missing.append({"code": "invalid_status", "message": f"Act is {act.status}."})
 
+    # The client's LATEST identity check always decides (D75): a linked older verified check can never override a
+    # newer rejected / pending / expired one. has_valid_identity() also persists expiry first.
     valid, check = has_valid_identity(act.client)
-    if act.identity_check_id:
-        chk = act.identity_check
-        chk.refresh_from_db()
-        valid = (
-            chk.client_id == act.client_id
-            and chk.status == chk.Status.VERIFIED
-            and (chk.expires_at is None or chk.expires_at > timezone.now())
-        )
-        check = chk
     if not valid:
         missing.append(
             {
@@ -107,8 +100,8 @@ def complete_act(request, act):
         act.status = NotarialAct.Status.COMPLETED
         act.completed_at = now
         act.performed_at = act.performed_at or now
-        if not act.identity_check_id:
-            act.identity_check = act.client.identity_checks.order_by("-created_at", "-id").first()
+        # Record the check that actually authorised completion (always the latest one, D75).
+        act.identity_check = act.client.identity_checks.order_by("-created_at", "-id").first()
         act.save()
 
         entry = NotaryJournalEntry(

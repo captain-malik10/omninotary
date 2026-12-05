@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from audit.services import log_event
 from core import roles
 from core.exceptions import WorkflowError
 from core.mixins import TenantScopedViewSetMixin
@@ -55,6 +56,20 @@ class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     def perform_update(self, serializer):
         if serializer.instance.status in (NotarialAct.Status.COMPLETED, NotarialAct.Status.CANCELLED):
             raise WorkflowError("act_locked", "Completed or cancelled acts cannot be edited; record a correction.")
+        # The assigned notary is read-only after creation; only a firm admin may reassign it, and that is audited (D75).
+        new_notary = serializer.validated_data.get("notary")
+        previous = serializer.instance.notary_id
+        if new_notary is not None and new_notary.pk != previous:
+            if self.request.user.role_id not in (roles.FIRM_ADMIN, roles.PLATFORM_ADMIN):
+                raise PermissionDenied("Only a firm administrator can reassign the notary of an act.")
+            super().perform_update(serializer)
+            log_event(
+                self.request,
+                "notarial_act.notary_reassigned",
+                serializer.instance,
+                metadata={"from": previous, "to": new_notary.pk},
+            )
+            return
         super().perform_update(serializer)
 
     @extend_schema(
