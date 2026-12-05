@@ -1,7 +1,7 @@
 # Requirements traceability (source: docs/assignment.pdf)
 
 Status legend: `todo` · `models` · `api` (endpoint done) · `api+tested` (endpoint + automated test on PostgreSQL) · `ui` · `done`.
-Updated final day (2026-12-05): 41 backend tests passing; React frontend built (typecheck + build clean); all PDF §4 screens present and verified against the API for notary, lawyer, admin, client and platform roles. Remaining: screenshots/recording and live deployment (owner).
+Updated 2026-12-05 (improvements): 46 backend tests + 8 Playwright E2E tests passing; live updates (20 s polling + focus refetch); branded SMTP-ready emails. Remaining: live VPS deployment and demo recording (owner).
 Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = frontend + deployment.
 
 ## §2 Actors and permissions
@@ -45,7 +45,7 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | F-11 | p2 Conflicts & deadlines | Conflict search, resolution, deadlines, reminders | ConflictCheck, Deadline(remind_days_before) | Matter detail | test_conflicts | api+tested + UI |
 | F-12 | p2 Tasks & workflow | Assignment, priority, due date, comments, review steps, completion checks | MatterTask(requires_review, reviewer), TaskComment | Task board | test_tasks | api+tested + UI |
 | F-13 | p2 Fees & invoicing | Pricing, invoices, discounts/tax, receipts, payment status, refunds | Service(base_price, tax_rate), Invoice, InvoiceLine, Payment(kind refund) | Invoices | test_invoices | api+tested + UI |
-| F-14 | p2 Client portal & comms | Status timeline, secure messages, requested uploads, notifications, downloads | Message, Notification, DocumentRequest, AuditEvent timeline | Client portal | test_portal | api+tested + UI |
+| F-14 | p2 Client portal & comms | Status timeline, secure messages, requested uploads, notifications, downloads | Message, Notification, DocumentRequest, AuditEvent timeline | Client portal | test_portal | api+tested + UI (live updates, email notifications) |
 | F-15 | p2 Reports & dashboards | Appointments, pending verification, matters, revenue, overdue tasks, notarial volume, exports | /api/reports/overview (+ CSV) | Dashboards/reports | test_reports | api+tested (revenue restricted D53) + UI |
 | F-16 | p2 Security & audit | Object-level permissions, HTTPS, validation, rate limits, activity logs, backups | permissions, throttling, AuditEvent, /api/audit-events, deploy/backup | Audit screen | test_audit | api+tested + UI |
 
@@ -133,13 +133,13 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 ## §9 Acceptance scenarios
 | ID | PDF section | Requirement | Backend | Frontend | Test | Status |
 |----|-------------|-------------|---------|----------|------|--------|
-| A1 | §9 | Client books appointment; staff confirms; calendar updates without double-booking | Appointment + ExclusionConstraint | Calendar | test_a1_booking | api+tested + UI |
-| A2 | §9 | Notary cannot complete act with pending ID or missing documents | complete action validation | Notary workbench | test_a2_complete_guard | api+tested + UI |
+| A1 | §9 | Client books appointment; staff confirms; calendar updates without double-booking | Appointment + ExclusionConstraint | Calendar | test_a1_booking | api+tested + UI + E2E (04 cross-user confirm) |
+| A2 | §9 | Notary cannot complete act with pending ID or missing documents | complete action validation | Notary workbench | test_a2_complete_guard | api+tested + UI + E2E (02 Story A) |
 | A3 | §9 | Completed journal entry has unique reference; cannot be silently edited/deleted | NotaryJournalEntry guards + trigger + unique (tenant, reference) | Journal | test_a3_journal | api+tested + UI |
-| A4 | §9 | Legal officer opens matter, assigns tasks, uploads versioned files, closes after approvals | matters + documents | Lawyer workbench | test_a4_matter | api+tested + UI |
-| A5 | §9 | Unrelated firm user cannot view another tenant's clients/documents/matters/invoices | TenantScopedViewSetMixin | — | test_a5_isolation | api+tested + UI |
-| A6 | §9 | Invoice generated from services, paid in test mode, appears in financial reports | billing + reports | Invoices/Reports | test_a6_invoice | api+tested + UI |
-| A7 | §9 | Client sees only own requests, files, status, messages | client-scoped querysets | Client portal | test_a7_client_scope | api+tested + UI |
+| A4 | §9 | Legal officer opens matter, assigns tasks, uploads versioned files, closes after approvals | matters + documents | Lawyer workbench | test_a4_matter | api+tested + UI + E2E (03 Story B) |
+| A5 | §9 | Unrelated firm user cannot view another tenant's clients/documents/matters/invoices | TenantScopedViewSetMixin | — | test_a5_isolation | api+tested + UI + E2E (05 isolation) |
+| A6 | §9 | Invoice generated from services, paid in test mode, appears in financial reports | billing + reports | Invoices/Reports | test_a6_invoice | api+tested + UI + E2E (06 portal payment) |
+| A7 | §9 | Client sees only own requests, files, status, messages | client-scoped querysets | Client portal | test_a7_client_scope | api+tested + UI + E2E (04/06 portal) |
 | A8 | §9 | Admin filters audit events, exports basic operational report | /api/audit-events (+export) | Audit screen | test_a8_audit | api+tested + UI |
 
 ## §10 Submission package
@@ -149,6 +149,6 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | SUB-2 | §10 | README: architecture, setup, demo credentials, run commands, deployment | README.md | — | — | done (README.md) |
 | SUB-3 | §10 | PostgreSQL schema/migrations + realistic synthetic seed | migrations, seed_demo | — | — | done (migrations + seed_demo) |
 | SUB-4 | §10 | OpenAPI/Swagger or Postman collection with auth examples | drf-spectacular /api/docs/ | — | — | done (Swagger /api/docs/, docs/openapi.yaml, docs/postman_collection.json) |
-| SUB-5 | §10 | UI screenshots / clickable prototype + 5-10 min demo recording | — | screenshots | — | todo (owner: screenshots + 5-10 min recording) |
-| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | done (41 tests + GitHub Actions) |
+| SUB-5 | §10 | UI screenshots / clickable prototype + 5-10 min demo recording | — | screenshots | — | screenshots done (docs/screenshots/e2e, captured by Playwright); demo recording todo (owner) |
+| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | done (46 backend tests + 8 Playwright E2E + GitHub Actions) |
 | SUB-7 | §10 | Nginx config, environment template, evidence of running deployment | deploy/ | — | — | files done; running deployment evidence todo (owner) |

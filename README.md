@@ -30,7 +30,7 @@ flowchart LR
 | API | Python 3.13, Django 5.2 LTS, Django REST Framework, simplejwt (+ blacklist), drf-spectacular, django-filter, django-cors-headers, django-environ |
 | Database | PostgreSQL 16/18 (ArrayField, GIN index, `btree_gist` exclusion constraint, PL/pgSQL triggers) |
 | Documents | ReportLab (watermarked PDFs), sha256-hashed immutable versions |
-| Tests / CI | pytest + pytest-django on real PostgreSQL, GitHub Actions |
+| Tests / CI | pytest + pytest-django on real PostgreSQL (46), Playwright E2E in Chromium (8), GitHub Actions |
 | Deployment | Ubuntu 24.04, Nginx, Gunicorn (systemd), Let's Encrypt (certbot), DuckDNS |
 
 Repository layout: `backend/` (Django), `frontend/` (React, upcoming), `deploy/` (nginx, gunicorn, systemd, scripts),
@@ -110,12 +110,54 @@ Every demo account uses the password **`Demo@12345`**. The two tenants are *Bena
 **[docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md)**. Reset with `manage.py reset_demo --yes --reseed` (needs `ALLOW_DEMO_RESET=True`).
 
 ## Tests
+**Backend** (pytest-django on real PostgreSQL, rollback transactions only):
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest        # 41 tests, real PostgreSQL (rollback transactions only)
+.\.venv\Scripts\python.exe -m pytest        # 46 tests
 ```
-- **Coverage:** scenarios A1–A8, authentication and error format, tenant isolation, role permissions, upload limits, journal immutability at database level, the exclusion constraint, signed-URL expiry, reminders, the public endpoints, revenue visibility and demo seed/reset.
-- **CI:** [.github/workflows/tests.yml](.github/workflows/tests.yml) runs on every push against PostgreSQL 16.
+- **Coverage:** scenarios A1–A8, authentication and error format, tenant isolation, role permissions, upload limits, journal immutability at database level, the exclusion constraint, signed-URL expiry, reminders, the public endpoints, revenue visibility, demo seed/reset and email (locmem backend).
+
+**End-to-end** (Playwright, Chromium; `frontend/e2e/`, 8 tests):
+```powershell
+cd frontend
+npx playwright install chromium   # once
+npm run test:e2e                  # starts (or reuses) Django on :8000 and Vite on :5173
+```
+- The suite reseeds the demo data before and after the run (`reset_demo --yes --reseed`, against `backend/.env`).
+- It covers:
+  - login for each role and its home screen;
+  - **Story A** (blocked completion → verify ID → upload original → complete with an NJ reference);
+  - **Story B** (close blocked → review and approval by lawyer2 → close);
+  - a cross-user update (the assistant confirms, the client portal shows it confirmed);
+  - tenant isolation, including the not-found page for another firm's matter;
+  - a portal payment in test mode with the signed receipt PDF;
+  - no horizontal overflow at 390px and 768px.
+- Screenshots go to [docs/screenshots/e2e/](docs/screenshots/e2e/).
+- **Reusing your own servers:** start Django with `THROTTLE_LOGIN=1000/min`, because the suite signs in many times.
+- **Other ports or another database:** set `E2E_API_PORT` / `E2E_WEB_PORT` and `ENV_FILE`.
+
+**CI:** [.github/workflows/tests.yml](.github/workflows/tests.yml) runs the backend suite on every push against PostgreSQL 16. It also has an `e2e` job (full stack plus Chromium), currently non-blocking until it has run green on GitHub.
+
+## Live updates
+- **No websockets.** TanStack Query refetches on window focus and polls every **20 s** for appointments, the calendar, the notary and lawyer workbenches, ID checks, the dashboard, notifications and the client portal. Polling pauses while the browser tab is hidden.
+- **After any action** (confirm, verify, complete, approve, pay, send message) every API query is invalidated, so the acting user sees the change immediately.
+- **Indicator:** workbench, calendar, dashboard and portal headers show *Updated just now / x s ago*.
+
+## Email
+- **Default:** the console backend, so emails appear in the server log.
+- **Real delivery:** set these in `backend/.env` (see `.env.example`; never commit credentials):
+  ```
+  EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+  EMAIL_HOST=smtp.gmail.com
+  EMAIL_PORT=587
+  EMAIL_USE_TLS=True
+  EMAIL_HOST_USER=you@gmail.com
+  EMAIL_HOST_PASSWORD=<16-char Gmail app password>
+  DEFAULT_FROM_EMAIL="OmniNotary <you@gmail.com>"
+  ```
+  Check it with `python manage.py send_test_email you@example.com`.
+- **What is sent:** branded HTML and plain-text emails for invitations, password reset, appointment confirmed, rescheduled, cancelled, declined or returned for evidence, and appointment/deadline reminders. Reminders also still go through the demo SMS adapter.
+- **Failures:** a delivery failure is logged and never blocks the workflow.
 
 ## API documentation
 - **Swagger UI:** `/api/docs/` (schema at `/api/schema/`). An exported copy is at [docs/openapi.yaml](docs/openapi.yaml).
@@ -131,23 +173,28 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **Payments:** `DemoPaymentAdapter` runs in **test mode**, so no money moves. Every payment has `provider="DEMO"` and `is_test_mode=true`, and receipts are watermarked.
 - **E-signature and remote notarization:** `DemoESignatureAdapter` only produces a reference. `remote_demo` mode is **not** remote online notarization. Signature records are `legally_compliant=false`.
 - **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
-- **Email:** console backend; reset and invitation links are printed to the log.
+- **Email:** console backend by default; SMTP is configurable from `.env` (see *Email* above).
 - **Incomplete / honest status:**
   - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`).
   - **No demo video** is included.
-  - **No automated browser (E2E) tests.** The backend has 41 automated tests (pytest on PostgreSQL). The frontend passes strict typecheck and a production build, and the endpoints behind each main screen were checked against the running API for every role.
-  - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and no live polling except the notification badge (30 s).
-  - **Email:** reset and invitation links are printed to the server console (console email backend).
+  - **Browser tests are a focused smoke suite** (8 Playwright tests for the key journeys and responsive layout), not exhaustive UI coverage. The CI `e2e` job is non-blocking until it has run green on GitHub.
+  - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and live updates use 20 s polling, not push.
   - **Bundle:** a single ~1 MB JS bundle (≈290 KB gzip). Route-level code splitting was not done.
 - **Demo data** is fully synthetic. No real people, national IDs or legal documents are included.
 
 ## Screenshots
-*Placeholder — screenshots will be added after deployment. Branding sources: [docs/BRANDING.md](docs/BRANDING.md).*
+Captured automatically by the Playwright suite (`npm run test:e2e`) from the seeded demo data. Branding sources: [docs/BRANDING.md](docs/BRANDING.md).
 
-| Screen | Image |
-|--------|-------|
-| Public service directory & request form | _todo_ |
-| Firm admin dashboard | _todo_ |
-| Notary workbench | _todo_ |
-| Lawyer workbench | _todo_ |
-| Client portal | _todo_ |
+| Firm admin dashboard | Story A — completion blocked |
+|---|---|
+| ![Firm admin dashboard](docs/screenshots/e2e/01-firm-admin-dashboard.png) | ![Story A blocked](docs/screenshots/e2e/02-story-a-blocked.png) |
+| **Story A — act completed (NJ reference, DEMO e-signature)** | **Story B — close blocked** |
+| ![Story A completed](docs/screenshots/e2e/02-story-a-completed.png) | ![Story B close blocked](docs/screenshots/e2e/03-story-b-close-blocked.png) |
+| **Story B — reviews & approvals** | **Story B — matter closed** |
+| ![Reviews approved](docs/screenshots/e2e/03-story-b-reviews-approved.png) | ![Matter closed](docs/screenshots/e2e/03-story-b-closed.png) |
+| **Client portal — booking confirmed** | **Client portal — paid in TEST MODE** |
+| ![Client sees confirmed](docs/screenshots/e2e/04-client-sees-confirmed.png) | ![Portal paid](docs/screenshots/e2e/06-portal-paid-receipt.png) |
+| **Tenant isolation — other firm's matter** | **Platform admin — tenants** |
+| ![Isolation](docs/screenshots/e2e/05-tenant-isolation-not-found.png) | ![Tenants](docs/screenshots/e2e/01-platform-admin-tenants.png) |
+| **Mobile (390px) — navigation drawer** | **Tablet (768px) — lawyer workbench** |
+| ![Mobile drawer](docs/screenshots/e2e/07-mobile-drawer.png) | ![Tablet lawyer](docs/screenshots/e2e/07-tablet-lawyer.png) |

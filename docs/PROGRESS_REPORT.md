@@ -1,4 +1,65 @@
-# Progress report — final day (frontend)
+# Progress report — improvements (2026-12-05, afternoon)
+
+**Status:** all four steps are done and committed (not pushed).
+- **Backend:** 46/46 tests pass (41 existing + 5 email).
+- **E2E:** 8/8 Playwright tests pass.
+- **Frontend:** typecheck clean (0 errors); production build OK.
+
+## ⚠ Your PostgreSQL disappeared during this session
+- **What happened:**
+  - Around 12:15 EAT a reseed failed with `AdminShutdown: terminating connection due to administrator command`.
+  - Since then the **Windows service `postgresql-x64-18` no longer exists** and nothing listens on port 7000. The binaries and `C:\Program Files\PostgreSQL8\data` are still there.
+  - I did **not** touch, re-register or start your server.
+- **What I ran instead:** the backend tests and E2E runs after that point used the private test cluster (127.0.0.1:7001) through `ENV_FILE`. E2E also ran on ports 8010/5180, because your own `runserver` and `npm run dev` were on 8000/5173.
+- **What to do:** restore or reinstall the service (or re-run `backend\scripts\setup_db.ps1` on a working server), then run `pytest` and `npm run test:e2e`.
+
+## Step 1 — UI polish
+- **Logo:** the OmniTeckno logo file was ~60% transparent padding, so it is now trimmed to the artwork (proportions unchanged). It renders larger in the sidebar (h-14), on the login page (h-20/24) and in the public header (h-10/12), using the dark-background variant.
+- **Mobile/tablet:**
+  - Buttons are at least 36–40px tall on phones.
+  - Card values wrap instead of overflowing.
+  - The calendar uses 2/4/7 columns depending on width.
+  - Dialogs fit small screens, and the main area never scrolls sideways.
+- **Verified automatically:** E2E spec 07 visits 15 screens across 4 roles at **390px and 768px** and asserts there is no horizontal overflow. It also checks the mobile drawer.
+
+## Step 2 — Live updates (D65)
+- **Polling:** focus refetch is on, and there's a 20 s poll for appointments, the calendar, the notary and lawyer workbenches, ID checks, acts, the journal, matters, tasks, approvals, deadlines, documents, invoices, the dashboard, notifications (unread count) and portal data. Polling pauses while the tab is hidden.
+- **After actions:** every successful action invalidates all API queries.
+- **Indicator:** an *Updated just now / x s ago* badge on the notary and lawyer workbenches, calendar, dashboard and portal.
+
+## Step 3 — Playwright E2E (frontend/e2e, `npm run test:e2e`)
+| Spec | Result |
+|------|--------|
+| 01 login per role → correct home (admin, notary1, lawyer1, assistant, client.d, platform admin) | ✅ |
+| 02 Story A: blocked alert lists both missing items → verify ID → upload original → complete → NJ reference + DEMO badge | ✅ |
+| 03 Story B: close blocked → lawyer2 approves review + approval → lawyer1 closes MAT-2026-0005 | ✅ |
+| 04 assistant confirms a client booking → client portal shows *Confirmed* after reload | ✅ |
+| 05 Horizon admin sees no Benadir clients/matters; Benadir matter URL → *Matter not found* | ✅ |
+| 06 client pays in TEST MODE → receipt served through the signed URL is a real PDF | ✅ |
+| 07 no horizontal overflow at 390px and 768px (+ mobile drawer) | ✅ ×2 |
+
+- **Setup:** global setup and teardown run `reset_demo --yes --reseed`.
+- **Screenshots:** 13 images in `docs/screenshots/e2e/`, now shown in the README.
+- **CI:** an `e2e` job was added to `.github/workflows/tests.yml`, **non-blocking** until it has run green on GitHub.
+- **Bugs the E2E found and fixed:**
+  - A reload during an in-flight token refresh logged users out. Refresh rotation is now configurable and off by default (D64).
+  - The matter and client detail pages showed an endless spinner on 404. They now show a *not found* page.
+
+## Step 4 — Email (D67)
+- **Configuration:** `EMAIL_BACKEND/HOST/PORT/HOST_USER/HOST_PASSWORD/USE_TLS/USE_SSL/DEFAULT_FROM_EMAIL` are read from `.env` and documented in `.env.example` and `.env.production.example` (Gmail app-password example, no credentials). Console stays the default.
+- **Templates:** branded HTML + plain text (`core/emails.py`) for invitation, password reset, appointment confirmed/rescheduled/cancelled/declined/returned, and appointment and deadline reminders. Reminders still also go through the demo SMS adapter.
+- **Failures:** logged, and never block a workflow.
+- **Command and tests:** `manage.py send_test_email <address>`. There are 5 new tests (invitation, password reset, appointment confirmation, reminder, command), using the locmem backend.
+
+## Not finished / limitations
+- **Live VPS deployment:** not online. The config and guide are in `deploy/` and `docs/DEPLOYMENT.md`.
+- **Demo video:** not recorded.
+- **CI `e2e` job:** not yet observed on GitHub, so it is non-blocking.
+- **Real SMTP:** not exercised. There are no credentials; only the console and locmem backends were tested.
+
+---
+
+# Earlier: final day (frontend)
 
 Date: 2026-12-05 · Status: **every PDF §4 screen is built and loads real data. Backend 41/41 tests pass. Frontend typecheck and build pass with zero errors.**
 
