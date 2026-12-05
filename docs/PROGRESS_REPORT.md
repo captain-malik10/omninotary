@@ -5,12 +5,9 @@ Date: 2026-12-05 · Status: **every PDF §4 screen is built and loads real data.
 ## Step 0 — setup
 - **Deploy SSH key:** `~/.ssh/omninotary_deploy` (ed25519, no passphrase). Public key:
   `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINDKOv3RSrfQAMU0smGzLWq8CCSnyef7FbRN8UF/CDlz omninotary-deploy`
-- **GitHub: ⚠ push failed.**
-  - The branch is renamed to `main` and `origin` = https://github.com/captain-malik10/omninotary.git, but every push returns *"Repository not found"*.
-  - Either the repo doesn't exist or the Windows credential manager's GitHub account can't see it, and `gh` isn't installed (D63).
-  - All commits are local on `main`. History is verified clean: `docs/assignment.pdf` and `.env` are in no commit.
+- **GitHub:** the repository is published at https://github.com/captain-malik10/omninotary (branch `main`). History is verified clean: `docs/assignment.pdf` and `.env` are in no commit.
 - **Swagger:** drf-spectacular-sidecar is set to `SIDECAR`, so Swagger assets are self-hosted (verified: `/api/docs/` loads `/static/drf_spectacular_sidecar/…`).
-- **Database:** `backend/.env` still has an empty `DB_PASSWORD`, so I used the private PostgreSQL 18 cluster on 127.0.0.1:7001. `reset_demo --yes --reseed` gave fresh demo data for today, and pytest returned **41 passed**.
+- **Database:** the owner's PostgreSQL 18 (port 7000, configured in `backend/.env`) is set up, migrated and seeded with the demo data. The full suite on it returns **41 passed**.
 
 ## Step 1 — branding (docs/BRANDING.md)
 - **Logos:** the official OmniTeckno logo and mark (omniteckno.com) and the OmniOS icon (omnios.us), in `frontend/src/assets/brand/`.
@@ -55,16 +52,14 @@ Date: 2026-12-05 · Status: **every PDF §4 screen is built and loads real data.
 - Afterwards, the demo data was reset and reseeded so the stories are ready to show again.
 
 ## Not done / honest limitations
-- **GitHub push.** Create the empty repo `captain-malik10/omninotary` (or grant access), then run `git push -u origin main`.
 - **Live deployment:** not done, as instructed. The files and guide are ready.
 - **Screenshots and the 5–10 minute recording:** not done.
 - **Frontend tests:** there are no automated browser (E2E) tests. The UI was verified by strict typecheck, a production build and endpoint checks per role, not by clicking through a browser.
 - **Minimal P6 screens:** no drag-and-drop calendar, no rich-text template editor, and previews open the signed URL in a new tab.
-- **Your PostgreSQL on port 7000:** still not set up (`backend/.env` `DB_PASSWORD` is empty). Run `backend\scripts\setup_db.ps1`.
 
 ## Run it
 ```powershell
-# terminal 1 — backend (after setup_db.ps1, or with ENV_FILE pointing at another .env)
+# terminal 1 — backend (PostgreSQL on port 7000, configured in backend/.env)
 cd backend; .\.venv\Scripts\python.exe manage.py runserver
 # terminal 2 — frontend
 cd frontend; npm install; npm run dev     # http://localhost:5173  (all demo passwords: Demo@12345)

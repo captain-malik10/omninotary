@@ -133,8 +133,9 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
 - **Email:** console backend; reset and invitation links are printed to the log.
 - **Incomplete / honest status:**
-  - **No live deployment yet.** The deployment files are ready (`docs/DEPLOYMENT.md`) but have not been run on a VPS, so there is no public URL, screenshots or demo video yet.
-  - **Frontend testing:** the frontend passes strict typecheck and production build, and every endpoint each main screen calls was verified against the running API for notary, lawyer, firm admin, client and platform admin, including Stories A and B end-to-end. There are no automated browser (E2E) tests or visual regression tests.
+  - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`).
+  - **No demo video** is included.
+  - **No automated browser (E2E) tests.** The backend has 41 automated tests (pytest on PostgreSQL). The frontend passes strict typecheck and a production build, and the endpoints behind each main screen were checked against the running API for every role.
   - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and no live polling except the notification badge (30 s).
   - **Email:** reset and invitation links are printed to the server console (console email backend).
   - **Bundle:** a single ~1 MB JS bundle (≈290 KB gzip). Route-level code splitting was not done.
