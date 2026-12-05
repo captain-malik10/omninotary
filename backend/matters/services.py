@@ -25,6 +25,9 @@ def create_matter(request, *, tenant, **fields):
     )
     if team:
         matter.team.set(team)
+    creator = getattr(request, "user", None)
+    if creator is not None and getattr(creator, "role_id", None) in roles.STAFF_ROLES:
+        matter.team.add(creator)  # the intake creator keeps access to a sensitive matter (D77)
     log_event(request, "matter.created", matter, metadata={"matter_number": matter.matter_number})
     return matter
 

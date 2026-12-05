@@ -536,3 +536,48 @@ def test_remote_mode_requires_jurisdiction_setting(firm_a):
     firm_a.tenant.save()
     r = api(firm_a.client_user).post("/api/portal/appointments", body, format="json")
     assert r.status_code == 201 and r.data["mode"] == "remote_demo"
+
+
+def test_sensitive_matter_children_visible_only_to_team(firm_a):
+    """D77: children of a sensitive matter are visible to the responsible lawyer, the team and firm admin only."""
+    law = api(firm_a.lawyer)
+    mid = law.post(
+        "/api/matters", {"title": "Secret M&A", "client": firm_a.client.pk, "is_sensitive": True}, format="json"
+    ).data["id"]
+    law.post(f"/api/matters/{mid}/assign-lawyer", {"lawyer": firm_a.lawyer.pk}, format="json")
+    task = law.post(f"/api/matters/{mid}/tasks", {"title": "Due diligence"}, format="json").data["id"]
+    law.post(f"/api/tasks/{task}/comments", {"body": "confidential note"}, format="json")
+    law.post(
+        "/api/deadlines", {"matter": mid, "title": "Signing", "due_at": future_slot(days=5).isoformat()}, format="json"
+    )
+    law.post("/api/matter-parties", {"matter": mid, "name": "Target Co", "role": "related_party"}, format="json")
+    law.post(
+        "/api/messages", {"client": firm_a.client.pk, "matter": mid, "body": "Draft term sheet attached"}, format="json"
+    )
+    paths = {
+        "matters": f"/api/matters/{mid}",
+        "tasks": "/api/tasks",
+        "task-comments": "/api/task-comments",
+        "deadlines": "/api/deadlines",
+        "matter-parties": "/api/matter-parties",
+        "messages": "/api/messages",
+    }
+
+    def sees(user):
+        c = api(user)
+        out = {"matters": c.get(paths["matters"]).status_code == 200}
+        for k in ("tasks", "task-comments", "deadlines", "matter-parties", "messages"):
+            rows = c.get(paths[k], {"page_size": 500}).data["results"]
+            out[k] = any(r.get("matter") == mid or r.get("task") == task for r in rows)
+        return out
+
+    outsider = sees(firm_a.lawyer2)
+    assert not any(outsider.values()), outsider
+    assert api(firm_a.lawyer2).get(f"/api/matters/{mid}/tasks").status_code == 404
+    assert all(sees(firm_a.lawyer).values())  # responsible lawyer
+    assert all(sees(firm_a.admin).values())  # firm admin
+    LegalMatter.objects.get(pk=mid).team.add(firm_a.lawyer2)
+    assert all(sees(firm_a.lawyer2).values())  # added to the team
+    # the client still sees its own non-internal message in the portal
+    bodies = [m["body"] for m in api(firm_a.client_user).get("/api/portal/messages").data["results"]]
+    assert "Draft term sheet attached" in bodies

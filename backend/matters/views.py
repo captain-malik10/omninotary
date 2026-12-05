@@ -12,6 +12,7 @@ from core.mixins import TenantScopedViewSetMixin
 from core.permissions import HasAnyRole, IsStaff
 
 from . import services
+from .access import SensitiveMatterScopeMixin
 from .models import Approval, ConflictCheck, Deadline, LegalMatter, MatterParty, MatterTask, TaskComment
 from .serializers import (
     ApprovalDecisionSerializer,
@@ -36,8 +37,10 @@ INTAKE_ROLES = (*roles.LEGAL_ROLES, roles.ASSISTANT)
     list=extend_schema(summary="List legal matters (PDF §6)"),
     create=extend_schema(summary="Open intake for a new matter (PDF §6)"),
 )
-class LegalMatterViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
+class LegalMatterViewSet(SensitiveMatterScopeMixin, TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/matters; workflow: conflict-check → assign-lawyer → open → (submit-review) → close → archive."""
+
+    matter_field = None  # the queryset is LegalMatter itself (sensitive matters hidden from non-team staff, D77)
 
     queryset = LegalMatter.objects.select_related("client", "responsible_lawyer").prefetch_related(
         "parties", "tasks", "team", "conflict_checks"
@@ -164,7 +167,7 @@ class LegalMatterViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
         )
 
 
-class MatterPartyViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
+class MatterPartyViewSet(SensitiveMatterScopeMixin, TenantScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = MatterParty.objects.select_related("matter")
     serializer_class = MatterPartySerializer
     action_permissions = {"list": [IsStaff], "retrieve": [IsStaff], "*": [HasAnyRole(*INTAKE_ROLES)]}
@@ -174,6 +177,7 @@ class MatterPartyViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 
 
 class ConflictCheckViewSet(
+    SensitiveMatterScopeMixin,
     TenantScopedViewSetMixin,
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -207,7 +211,7 @@ class ConflictCheckViewSet(
         return Response(self.get_serializer(check).data)
 
 
-class MatterTaskViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
+class MatterTaskViewSet(SensitiveMatterScopeMixin, TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """Tasks across matters (filters: matter, assignee, status, overdue). Status changes via /transition and /review."""
 
     queryset = (
@@ -293,15 +297,20 @@ class MatterTaskViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 
 
 class TaskCommentViewSet(
-    TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+    SensitiveMatterScopeMixin,
+    TenantScopedViewSetMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
 ):
+    matter_field = "task__matter"
     queryset = TaskComment.objects.select_related("author", "task")
     serializer_class = TaskCommentSerializer
     permission_classes = [IsStaff]
     filterset_fields = ["task", "author"]
 
 
-class DeadlineViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
+class DeadlineViewSet(SensitiveMatterScopeMixin, TenantScopedViewSetMixin, viewsets.ModelViewSet):
     queryset = Deadline.objects.select_related("matter", "assigned_to")
     serializer_class = DeadlineSerializer
     action_permissions = {"list": [IsStaff], "retrieve": [IsStaff], "*": [HasAnyRole(*INTAKE_ROLES)]}
@@ -316,6 +325,7 @@ class DeadlineViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 
 
 class ApprovalViewSet(
+    SensitiveMatterScopeMixin,
     TenantScopedViewSetMixin,
     mixins.CreateModelMixin,
     mixins.ListModelMixin,

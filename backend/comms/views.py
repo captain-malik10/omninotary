@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from audit.services import log_event
 from core.mixins import TenantScopedViewSetMixin
 from core.permissions import IsStaff
+from matters.access import SensitiveMatterScopeMixin
 
 from . import services
 from .models import Message, Notification
@@ -15,6 +16,7 @@ from .serializers import MessageSerializer, NotificationSerializer
 
 
 class MessageViewSet(
+    SensitiveMatterScopeMixin,
     TenantScopedViewSetMixin,
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
