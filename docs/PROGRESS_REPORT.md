@@ -8,7 +8,7 @@
 ## ⚠ Your PostgreSQL disappeared during this session
 - **What happened:**
   - Around 12:15 EAT a reseed failed with `AdminShutdown: terminating connection due to administrator command`.
-  - Since then the **Windows service `postgresql-x64-18` no longer exists** and nothing listens on port 7000. The binaries and `C:\Program Files\PostgreSQL8\data` are still there.
+  - Since then the **Windows service `postgresql-x64-18` no longer exists** and nothing listens on port 7000. The binaries and `C:/Program Files/PostgreSQL/18/data` are still there.
   - I did **not** touch, re-register or start your server.
 - **What I ran instead:** the backend tests and E2E runs after that point used the private test cluster (127.0.0.1:7001) through `ENV_FILE`. E2E also ran on ports 8010/5180, because your own `runserver` and `npm run dev` were on 8000/5173.
 - **What to do:** restore or reinstall the service (or re-run `backend\scripts\setup_db.ps1` on a working server), then run `pytest` and `npm run test:e2e`.
