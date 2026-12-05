@@ -13,8 +13,22 @@ MODES = [m for m, _ in Appointment.Mode.choices]
 class ServiceSerializer(TenantModelSerializer):
     class Meta:
         model = Service
-        fields = ["id", "tenant", "name", "category", "description", "base_price", "tax_rate", "duration_minutes",
-                  "required_documents", "modes", "is_public", "is_active", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "name",
+            "category",
+            "description",
+            "base_price",
+            "tax_rate",
+            "duration_minutes",
+            "required_documents",
+            "modes",
+            "is_public",
+            "is_active",
+            "created_at",
+            "updated_at",
+        ]
 
     def validate_modes(self, value):
         bad = [m for m in value or [] if m not in MODES]
@@ -43,8 +57,17 @@ class ServiceSerializer(TenantModelSerializer):
 class PublicServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Service
-        fields = ["id", "name", "category", "description", "base_price", "tax_rate", "duration_minutes",
-                  "required_documents", "modes"]
+        fields = [
+            "id",
+            "name",
+            "category",
+            "description",
+            "base_price",
+            "tax_rate",
+            "duration_minutes",
+            "required_documents",
+            "modes",
+        ]
 
 
 class AvailabilitySerializer(TenantModelSerializer):
@@ -52,8 +75,18 @@ class AvailabilitySerializer(TenantModelSerializer):
 
     class Meta:
         model = Availability
-        fields = ["id", "tenant", "notary", "notary_name", "office", "weekday", "start_time", "end_time",
-                  "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "notary",
+            "notary_name",
+            "office",
+            "weekday",
+            "start_time",
+            "end_time",
+            "created_at",
+            "updated_at",
+        ]
 
     def validate(self, attrs):
         notary = attrs.get("notary", getattr(self.instance, "notary", None))
@@ -74,9 +107,30 @@ class AppointmentSerializer(TenantModelSerializer):
 
     class Meta:
         model = Appointment
-        fields = ["id", "tenant", "client", "client_name", "service", "service_name", "office", "notary",
-                  "notary_name", "mode", "start_at", "end_at", "status", "fee", "notes", "status_reason",
-                  "confirmed_by", "confirmed_at", "reminder_sent_at", "allowed_actions", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "client",
+            "client_name",
+            "service",
+            "service_name",
+            "office",
+            "notary",
+            "notary_name",
+            "mode",
+            "start_at",
+            "end_at",
+            "status",
+            "fee",
+            "notes",
+            "status_reason",
+            "confirmed_by",
+            "confirmed_at",
+            "reminder_sent_at",
+            "allowed_actions",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["end_at", "status", "status_reason", "confirmed_by", "confirmed_at", "reminder_sent_at"]
 
     def get_allowed_actions(self, obj) -> list[str]:

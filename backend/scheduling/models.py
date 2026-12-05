@@ -30,7 +30,9 @@ class Service(TenantOwnedModel):
     tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("0.00"), help_text="Percent")
     duration_minutes = models.PositiveIntegerField(default=30)
     required_documents = models.JSONField(
-        default=list, blank=True, help_text='List of required document categories, e.g. ["identity", "original_document"]'
+        default=list,
+        blank=True,
+        help_text='List of required document categories, e.g. ["identity", "original_document"]',
     )
     modes = models.JSONField(default=list, blank=True, help_text='Allowed modes, e.g. ["in_person", "remote_demo"]')
     is_public = models.BooleanField(default=True, help_text="Listed in the public service directory.")
@@ -64,7 +66,9 @@ class Availability(TenantOwnedModel):
         ordering = ["weekday", "start_time"]
         verbose_name_plural = "availabilities"
         constraints = [
-            models.CheckConstraint(condition=Q(end_time__gt=models.F("start_time")), name="availability_end_after_start"),
+            models.CheckConstraint(
+                condition=Q(end_time__gt=models.F("start_time")), name="availability_end_after_start"
+            ),
         ]
 
     def __str__(self):
@@ -90,10 +94,12 @@ class Appointment(TenantOwnedModel):
 
     client = models.ForeignKey("clients.Client", on_delete=models.PROTECT, related_name="appointments")
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="appointments")
-    office = models.ForeignKey("accounts.Office", on_delete=models.PROTECT, null=True, blank=True,
-                               related_name="appointments")
-    notary = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
-                               related_name="notary_appointments")
+    office = models.ForeignKey(
+        "accounts.Office", on_delete=models.PROTECT, null=True, blank=True, related_name="appointments"
+    )
+    notary = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="notary_appointments"
+    )
     mode = models.CharField(max_length=20, choices=Mode.choices, default=Mode.IN_PERSON)
     start_at = models.DateTimeField(db_index=True)
     end_at = models.DateTimeField()
@@ -101,10 +107,12 @@ class Appointment(TenantOwnedModel):
     fee = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     notes = models.TextField(blank=True)
     status_reason = models.TextField(blank=True, help_text="Reason for rejection / return / cancellation / reschedule.")
-    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                     related_name="+")
-    confirmed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                     related_name="+")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     confirmed_at = models.DateTimeField(null=True, blank=True)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
@@ -112,7 +120,9 @@ class Appointment(TenantOwnedModel):
         ordering = ["start_at"]
         indexes = [
             models.Index(fields=["tenant", "status", "start_at"]),
-            models.Index(fields=["tenant", "notary", "start_at"], name="appt_tenant_notary_start"),  # calendar per notary
+            models.Index(
+                fields=["tenant", "notary", "start_at"], name="appt_tenant_notary_start"
+            ),  # calendar per notary
         ]
         constraints = [
             models.CheckConstraint(condition=Q(end_at__gt=models.F("start_at")), name="appointment_end_after_start"),

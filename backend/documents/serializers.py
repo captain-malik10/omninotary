@@ -15,8 +15,19 @@ class DocumentVersionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = DocumentVersion
-        fields = ["id", "document", "version_number", "original_filename", "size_bytes", "mime_type", "sha256",
-                  "uploaded_by", "uploaded_by_name", "change_note", "created_at"]
+        fields = [
+            "id",
+            "document",
+            "version_number",
+            "original_filename",
+            "size_bytes",
+            "mime_type",
+            "sha256",
+            "uploaded_by",
+            "uploaded_by_name",
+            "change_note",
+            "created_at",
+        ]
         read_only_fields = fields
 
 
@@ -25,9 +36,25 @@ class DocumentSerializer(TenantModelSerializer):
 
     class Meta:
         model = Document
-        fields = ["id", "tenant", "client", "matter", "act", "appointment", "title", "category", "tags", "folder",
-                  "visibility", "is_sensitive", "current_version_number", "latest_version", "uploaded_by",
-                  "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "client",
+            "matter",
+            "act",
+            "appointment",
+            "title",
+            "category",
+            "tags",
+            "folder",
+            "visibility",
+            "is_sensitive",
+            "current_version_number",
+            "latest_version",
+            "uploaded_by",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["current_version_number", "uploaded_by", "client", "matter", "act", "appointment"]
 
     @extend_schema_field(DocumentVersionSerializer(allow_null=True))
@@ -40,28 +67,43 @@ class DocumentSerializer(TenantModelSerializer):
 class ClientDocumentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Document
-        fields = ["id", "title", "category", "tags", "current_version_number", "matter", "appointment",
-                  "created_at", "updated_at"]
+        fields = [
+            "id",
+            "title",
+            "category",
+            "tags",
+            "current_version_number",
+            "matter",
+            "appointment",
+            "created_at",
+            "updated_at",
+        ]
 
 
 class DocumentUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
-    document = serializers.PrimaryKeyRelatedField(queryset=Document.objects.all(), required=False,
-                                                  help_text="Existing document → adds a new version.")
+    document = serializers.PrimaryKeyRelatedField(
+        queryset=Document.objects.all(), required=False, help_text="Existing document → adds a new version."
+    )
     title = serializers.CharField(max_length=255, required=False)
     category = serializers.ChoiceField(choices=Document.Category.choices, default=Document.Category.OTHER)
-    tags = serializers.ListField(child=serializers.CharField(max_length=200), required=False,
-                                 help_text="Tags (repeat the field, or comma-separated).")
+    tags = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        required=False,
+        help_text="Tags (repeat the field, or comma-separated).",
+    )
     folder = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
     visibility = serializers.ChoiceField(choices=Document.Visibility.choices, required=False)
     is_sensitive = serializers.BooleanField(required=False, default=False)
     client = serializers.PrimaryKeyRelatedField(queryset=Client.objects.all(), required=False, allow_null=True)
     matter = serializers.PrimaryKeyRelatedField(queryset=LegalMatter.objects.all(), required=False, allow_null=True)
     act = serializers.PrimaryKeyRelatedField(queryset=NotarialAct.objects.all(), required=False, allow_null=True)
-    appointment = serializers.PrimaryKeyRelatedField(queryset=Appointment.objects.all(), required=False,
-                                                     allow_null=True)
-    document_request = serializers.PrimaryKeyRelatedField(queryset=DocumentRequest.objects.all(), required=False,
-                                                          allow_null=True)
+    appointment = serializers.PrimaryKeyRelatedField(
+        queryset=Appointment.objects.all(), required=False, allow_null=True
+    )
+    document_request = serializers.PrimaryKeyRelatedField(
+        queryset=DocumentRequest.objects.all(), required=False, allow_null=True
+    )
     change_note = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
     def __init__(self, *args, **kwargs):
@@ -76,8 +118,19 @@ class DocumentUploadSerializer(serializers.Serializer):
 class TemplateSerializer(TenantModelSerializer):
     class Meta:
         model = Template
-        fields = ["id", "tenant", "name", "category", "body", "fields", "status", "version", "created_by",
-                  "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "name",
+            "category",
+            "body",
+            "fields",
+            "status",
+            "version",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["status", "version", "created_by"]
 
     def validate_fields(self, value):
@@ -117,7 +170,22 @@ class DocumentRequestSerializer(TenantModelSerializer):
 
     class Meta:
         model = DocumentRequest
-        fields = ["id", "tenant", "client", "client_name", "matter", "appointment", "title", "description",
-                  "category", "status", "due_date", "requested_by", "fulfilled_document", "fulfilled_at",
-                  "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "client",
+            "client_name",
+            "matter",
+            "appointment",
+            "title",
+            "description",
+            "category",
+            "status",
+            "due_date",
+            "requested_by",
+            "fulfilled_document",
+            "fulfilled_at",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["status", "requested_by", "fulfilled_document", "fulfilled_at"]

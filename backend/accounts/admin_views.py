@@ -1,4 +1,5 @@
 """Firm / platform administration endpoints: tenants, offices, users (staff & portal users), roles."""
+
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -52,8 +53,18 @@ class UserAdminSerializer(TenantModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "tenant", "email", "full_name", "phone", "role", "office", "is_active", "last_login",
-                  "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "email",
+            "full_name",
+            "phone",
+            "role",
+            "office",
+            "is_active",
+            "last_login",
+            "created_at",
+        ]
         read_only_fields = ["email", "last_login"]
 
 
@@ -64,8 +75,13 @@ class RoleViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = None
 
 
-class TenantViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
-                    mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class TenantViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.CreateModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
     """platform_admin: all tenants (create, plans, activation). firm_admin: read + edit own jurisdiction settings."""
 
     serializer_class = TenantSerializer
@@ -103,8 +119,13 @@ class OfficeViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     search_fields = ["name", "address"]
 
 
-class UserViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
-                  mixins.UpdateModelMixin, viewsets.GenericViewSet):
+class UserViewSet(
+    TenantScopedViewSetMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
     """Employees & portal users of the firm. New users join via invitation (/api/auth/invite)."""
 
     queryset = User.objects.select_related("role", "office")
@@ -117,6 +138,7 @@ class UserViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.Retrie
 
     def perform_update(self, serializer):
         if serializer.instance.pk == self.request.user.pk and (
-                "role" in serializer.validated_data or serializer.validated_data.get("is_active") is False):
+            "role" in serializer.validated_data or serializer.validated_data.get("is_active") is False
+        ):
             raise ValidationError({"role": "You cannot change your own role or deactivate yourself."})
         super().perform_update(serializer)

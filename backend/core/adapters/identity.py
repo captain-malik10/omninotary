@@ -11,7 +11,8 @@ class DemoIdentityAdapter(IdentityVerificationAdapter):
         return AdapterResult(
             success=ok,
             reference=f"DEMO-IDV-{uuid.uuid4().hex[:10].upper()}",
-            message="Simulated verification passed (demo only)." if ok
+            message="Simulated verification passed (demo only)."
+            if ok
             else "Simulated verification failed: only synthetic DEMO-ID-* numbers are accepted.",
             data={"id_type": id_type, "method": "demo_simulated"},
         )

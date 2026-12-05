@@ -28,8 +28,11 @@ class ServiceViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 
     queryset = Service.objects.all()
     serializer_class = ServiceSerializer
-    action_permissions = {"list": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)],
-                          "retrieve": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)], "*": [IsFirmAdmin]}
+    action_permissions = {
+        "list": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)],
+        "retrieve": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)],
+        "*": [IsFirmAdmin],
+    }
     filterset_fields = ["category", "is_public", "is_active"]
     search_fields = ["name", "description"]
 
@@ -62,21 +65,32 @@ class AvailabilityViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 
 
 @extend_schema_view(list=extend_schema(summary="List appointments (PDF §6 GET /api/appointments)"))
-class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
-                         viewsets.GenericViewSet):
+class AppointmentViewSet(
+    TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
     """GET/POST /api/appointments, PATCH /api/appointments/{id} (transitions via service layer)."""
 
     queryset = Appointment.objects.select_related("client", "service", "notary", "office")
     serializer_class = AppointmentSerializer
     client_lookup = "client__portal_user"
     action_permissions = {"*": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)]}
-    filterset_fields = {"status": ["exact", "in"], "notary": ["exact"], "client": ["exact"], "service": ["exact"],
-                        "office": ["exact"], "mode": ["exact"], "start_at": ["gte", "lte", "date"]}
+    filterset_fields = {
+        "status": ["exact", "in"],
+        "notary": ["exact"],
+        "client": ["exact"],
+        "service": ["exact"],
+        "office": ["exact"],
+        "mode": ["exact"],
+        "start_at": ["gte", "lte", "date"],
+    }
     search_fields = ["client__full_name", "client__company_name", "service__name"]
     ordering_fields = ["start_at", "created_at", "status"]
 
-    @extend_schema(summary="Request an appointment (PDF §6 POST /api/appointments)",
-                   request=AppointmentCreateSerializer, responses={201: AppointmentSerializer})
+    @extend_schema(
+        summary="Request an appointment (PDF §6 POST /api/appointments)",
+        request=AppointmentCreateSerializer,
+        responses={201: AppointmentSerializer},
+    )
     def create(self, request, *args, **kwargs):
         s = AppointmentCreateSerializer(data=request.data, context=self.get_serializer_context())
         s.is_valid(raise_exception=True)
@@ -91,13 +105,24 @@ class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins
             client = d.get("client")
             if client is None:
                 raise ValidationError({"client": "This field is required."})
-        appt = services.create_appointment(request, tenant=tenant, client=client, service=d["service"],
-                                           start_at=d["start_at"], mode=d["mode"], office=d.get("office"),
-                                           notes=d.get("notes", ""), notary=d.get("notary"))
+        appt = services.create_appointment(
+            request,
+            tenant=tenant,
+            client=client,
+            service=d["service"],
+            start_at=d["start_at"],
+            mode=d["mode"],
+            office=d.get("office"),
+            notes=d.get("notes", ""),
+            notary=d.get("notary"),
+        )
         return Response(AppointmentSerializer(appt).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(summary="Transition or edit an appointment (PDF §6 PATCH /api/appointments/{id})",
-                   request=AppointmentPatchSerializer, responses={200: AppointmentSerializer})
+    @extend_schema(
+        summary="Transition or edit an appointment (PDF §6 PATCH /api/appointments/{id})",
+        request=AppointmentPatchSerializer,
+        responses={200: AppointmentSerializer},
+    )
     def partial_update(self, request, *args, **kwargs):
         appt = self.get_object()
         s = AppointmentPatchSerializer(data=request.data, context=self.get_serializer_context())
@@ -132,8 +157,14 @@ class AppointmentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins
         log_event(request, "appointment.updated", appt, metadata={"fields": changed})
         return Response(AppointmentSerializer(appt).data)
 
-    @extend_schema(parameters=[OpenApiParameter("notary", int), OpenApiParameter("service", int),
-                               OpenApiParameter("date", str), OpenApiParameter("office", int)])
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("notary", int),
+            OpenApiParameter("service", int),
+            OpenApiParameter("date", str),
+            OpenApiParameter("office", int),
+        ]
+    )
     @action(detail=False, methods=["get"])
     def slots(self, request):
         """Free start times for a notary on a date, based on Availability minus confirmed appointments."""

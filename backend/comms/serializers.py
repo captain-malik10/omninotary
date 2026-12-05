@@ -11,8 +11,21 @@ class MessageSerializer(TenantModelSerializer):
 
     class Meta:
         model = Message
-        fields = ["id", "tenant", "client", "matter", "appointment", "sender", "sender_name", "sender_role", "body",
-                  "is_internal", "attachment", "read_at", "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "client",
+            "matter",
+            "appointment",
+            "sender",
+            "sender_name",
+            "sender_role",
+            "body",
+            "is_internal",
+            "attachment",
+            "read_at",
+            "created_at",
+        ]
         read_only_fields = ["sender", "read_at"]
 
     def validate(self, attrs):
@@ -33,8 +46,17 @@ class ClientMessageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Message
-        fields = ["id", "matter", "appointment", "sender_name", "from_me", "body", "attachment", "read_at",
-                  "created_at"]
+        fields = [
+            "id",
+            "matter",
+            "appointment",
+            "sender_name",
+            "from_me",
+            "body",
+            "attachment",
+            "read_at",
+            "created_at",
+        ]
         read_only_fields = ["sender_name", "read_at"]
 
     def get_from_me(self, obj) -> bool:

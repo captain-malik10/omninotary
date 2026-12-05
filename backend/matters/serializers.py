@@ -13,20 +13,47 @@ class MatterPartySerializer(TenantModelSerializer):
 
 class LegalMatterSerializer(TenantModelSerializer):
     client_name = serializers.CharField(source="client.display_name", read_only=True)
-    responsible_lawyer_name = serializers.CharField(source="responsible_lawyer.full_name", read_only=True,
-                                                    default=None)
+    responsible_lawyer_name = serializers.CharField(source="responsible_lawyer.full_name", read_only=True, default=None)
     parties = MatterPartySerializer(many=True, read_only=True)
     latest_conflict_check = serializers.SerializerMethodField()
     task_counts = serializers.SerializerMethodField()
 
     class Meta:
         model = LegalMatter
-        fields = ["id", "tenant", "matter_number", "title", "category", "client", "client_name",
-                  "responsible_lawyer", "responsible_lawyer_name", "team", "status", "description", "notes",
-                  "is_sensitive", "opened_at", "closed_at", "archived_at", "closure_notes", "parties",
-                  "latest_conflict_check", "task_counts", "created_at", "updated_at"]
-        read_only_fields = ["matter_number", "status", "opened_at", "closed_at", "archived_at", "closure_notes",
-                            "responsible_lawyer"]
+        fields = [
+            "id",
+            "tenant",
+            "matter_number",
+            "title",
+            "category",
+            "client",
+            "client_name",
+            "responsible_lawyer",
+            "responsible_lawyer_name",
+            "team",
+            "status",
+            "description",
+            "notes",
+            "is_sensitive",
+            "opened_at",
+            "closed_at",
+            "archived_at",
+            "closure_notes",
+            "parties",
+            "latest_conflict_check",
+            "task_counts",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "matter_number",
+            "status",
+            "opened_at",
+            "closed_at",
+            "archived_at",
+            "closure_notes",
+            "responsible_lawyer",
+        ]
 
     def get_latest_conflict_check(self, obj) -> dict:
         checks = sorted(obj.conflict_checks.all(), key=lambda x: (x.created_at, x.id), reverse=True)
@@ -43,31 +70,66 @@ class LegalMatterSerializer(TenantModelSerializer):
 class ClientMatterSerializer(serializers.ModelSerializer):
     """Limited matter view for the client portal (no internal notes, no team)."""
 
-    responsible_lawyer_name = serializers.CharField(source="responsible_lawyer.full_name", read_only=True,
-                                                    default=None)
+    responsible_lawyer_name = serializers.CharField(source="responsible_lawyer.full_name", read_only=True, default=None)
     deadlines = serializers.SerializerMethodField()
 
     class Meta:
         model = LegalMatter
-        fields = ["id", "matter_number", "title", "category", "status", "description", "responsible_lawyer_name",
-                  "opened_at", "closed_at", "deadlines", "created_at"]
+        fields = [
+            "id",
+            "matter_number",
+            "title",
+            "category",
+            "status",
+            "description",
+            "responsible_lawyer_name",
+            "opened_at",
+            "closed_at",
+            "deadlines",
+            "created_at",
+        ]
 
     def get_deadlines(self, obj) -> list[dict]:
         rows = [d for d in obj.deadlines.all() if d.kind in ("hearing", "milestone")]
-        return [{"title": d.title, "kind": d.kind, "due_at": d.due_at, "status": d.status}
-                for d in sorted(rows, key=lambda d: d.due_at)]
+        return [
+            {"title": d.title, "kind": d.kind, "due_at": d.due_at, "status": d.status}
+            for d in sorted(rows, key=lambda d: d.due_at)
+        ]
 
 
 class ConflictCheckSerializer(TenantModelSerializer):
-    extra_terms = serializers.ListField(child=serializers.CharField(max_length=200), write_only=True,
-                                       required=False, help_text="Additional names/organisations to search.")
+    extra_terms = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        write_only=True,
+        required=False,
+        help_text="Additional names/organisations to search.",
+    )
 
     class Meta:
         model = ConflictCheck
-        fields = ["id", "tenant", "matter", "search_terms", "extra_terms", "results", "status", "resolution_notes",
-                  "checked_by", "resolved_by", "resolved_at", "created_at"]
-        read_only_fields = ["search_terms", "results", "status", "resolution_notes", "checked_by", "resolved_by",
-                            "resolved_at"]
+        fields = [
+            "id",
+            "tenant",
+            "matter",
+            "search_terms",
+            "extra_terms",
+            "results",
+            "status",
+            "resolution_notes",
+            "checked_by",
+            "resolved_by",
+            "resolved_at",
+            "created_at",
+        ]
+        read_only_fields = [
+            "search_terms",
+            "results",
+            "status",
+            "resolution_notes",
+            "checked_by",
+            "resolved_by",
+            "resolved_at",
+        ]
 
 
 class ResolveConflictSerializer(serializers.Serializer):
@@ -90,10 +152,29 @@ class MatterTaskSerializer(TenantModelSerializer):
 
     class Meta:
         model = MatterTask
-        fields = ["id", "tenant", "matter", "title", "description", "assignee", "assignee_name", "priority",
-                  "priority_rank", "due_date", "status", "is_restricted", "requires_review", "reviewer",
-                  "reviewed_at", "completed_at", "is_overdue", "comments_count", "created_by", "created_at",
-                  "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "matter",
+            "title",
+            "description",
+            "assignee",
+            "assignee_name",
+            "priority",
+            "priority_rank",
+            "due_date",
+            "status",
+            "is_restricted",
+            "requires_review",
+            "reviewer",
+            "reviewed_at",
+            "completed_at",
+            "is_overdue",
+            "comments_count",
+            "created_by",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["status", "priority_rank", "reviewed_at", "completed_at", "created_by"]
         extra_kwargs = {"matter": {"required": False}}
 
@@ -133,8 +214,21 @@ class DeadlineSerializer(TenantModelSerializer):
 
     class Meta:
         model = Deadline
-        fields = ["id", "tenant", "matter", "matter_number", "title", "kind", "due_at", "remind_days_before",
-                  "reminder_sent_at", "status", "assigned_to", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "matter",
+            "matter_number",
+            "title",
+            "kind",
+            "due_at",
+            "remind_days_before",
+            "reminder_sent_at",
+            "status",
+            "assigned_to",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["reminder_sent_at"]
 
 
@@ -144,8 +238,22 @@ class ApprovalSerializer(TenantModelSerializer):
 
     class Meta:
         model = Approval
-        fields = ["id", "tenant", "matter", "document", "template", "title", "requested_by", "requested_by_name",
-                  "approver", "approver_name", "status", "comment", "decided_at", "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "matter",
+            "document",
+            "template",
+            "title",
+            "requested_by",
+            "requested_by_name",
+            "approver",
+            "approver_name",
+            "status",
+            "comment",
+            "decided_at",
+            "created_at",
+        ]
         read_only_fields = ["requested_by", "status", "comment", "decided_at"]
 
     def validate(self, attrs):

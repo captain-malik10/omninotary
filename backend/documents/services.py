@@ -70,8 +70,7 @@ def validate_upload(uploaded):
         raise ValidationError({"file": "File is empty."})
     real = sniff_mime(uploaded)
     if real != EXTENSION_MIME[ext]:
-        raise ValidationError({"file": "File content does not match its extension (detected "
-                                       f"{real or 'unknown'})."})
+        raise ValidationError({"file": "File content does not match its extension (detected " f"{real or 'unknown'})."})
     return real
 
 
@@ -102,17 +101,28 @@ def add_version(request, document, uploaded, change_note="", user=None, mime=Non
     doc = Document.objects.select_for_update().get(pk=document.pk)
     number = doc.current_version_number + 1
     version = DocumentVersion(
-        tenant=doc.tenant, document=doc, version_number=number, original_filename=os.path.basename(uploaded.name)[:255],
-        size_bytes=uploaded.size, mime_type=mime, sha256=_sha256(uploaded),
-        uploaded_by=user if user and user.is_authenticated else None, change_note=change_note[:500],
+        tenant=doc.tenant,
+        document=doc,
+        version_number=number,
+        original_filename=os.path.basename(uploaded.name)[:255],
+        size_bytes=uploaded.size,
+        mime_type=mime,
+        sha256=_sha256(uploaded),
+        uploaded_by=user if user and user.is_authenticated else None,
+        change_note=change_note[:500],
     )
     version.file.save(uploaded.name, uploaded, save=False)
     version.save()
     doc.current_version_number = number
     doc.save(update_fields=["current_version_number", "updated_at"])
     document.current_version_number = number
-    log_event(request, "document.version_added", doc,
-              metadata={"version": number, "sha256": version.sha256, "size": version.size_bytes}, actor=user)
+    log_event(
+        request,
+        "document.version_added",
+        doc,
+        metadata={"version": number, "sha256": version.sha256, "size": version.size_bytes},
+        actor=user,
+    )
     return version
 
 
@@ -121,8 +131,10 @@ def create_document(request, *, tenant, uploaded, title=None, user=None, change_
     mime = validate_upload(uploaded)
     user = user or getattr(request, "user", None)
     doc = Document.objects.create(
-        tenant=tenant, title=(title or os.path.basename(uploaded.name))[:255],
-        uploaded_by=user if user and user.is_authenticated else None, **fields,
+        tenant=tenant,
+        title=(title or os.path.basename(uploaded.name))[:255],
+        uploaded_by=user if user and user.is_authenticated else None,
+        **fields,
     )
     log_event(request, "document.created", doc, actor=user, metadata={"category": doc.category})
     version = add_version(request, doc, uploaded, change_note=change_note or "Initial upload", user=user, mime=mime)
@@ -153,8 +165,11 @@ def can_access_document(user, doc):
     if doc.tenant_id != user.tenant_id:
         return False
     if user.role_id == roles.CLIENT:
-        return (doc.visibility == Document.Visibility.CLIENT_VISIBLE and doc.client_id is not None
-                and doc.client.portal_user_id == user.pk)
+        return (
+            doc.visibility == Document.Visibility.CLIENT_VISIBLE
+            and doc.client_id is not None
+            and doc.client.portal_user_id == user.pk
+        )
     sensitive = doc.is_sensitive or (doc.matter_id and doc.matter.is_sensitive)
     if not sensitive:
         return True
@@ -178,8 +193,9 @@ def visible_documents(user, qs):
     if user.role_id == roles.FIRM_ADMIN:
         return qs
     sensitive = Q(is_sensitive=True) | Q(matter__is_sensitive=True)
-    allowed_sensitive = (Q(matter__responsible_lawyer=user) | Q(matter__team=user) | Q(uploaded_by=user)
-                         | Q(act__notary=user))
+    allowed_sensitive = (
+        Q(matter__responsible_lawyer=user) | Q(matter__team=user) | Q(uploaded_by=user) | Q(act__notary=user)
+    )
     if user.role_id == roles.NOTARY:
         allowed_sensitive |= Q(category=Document.Category.IDENTITY, matter__isnull=True)
     return qs.filter(~sensitive | allowed_sensitive).distinct()
@@ -189,9 +205,7 @@ def visible_documents(user, qs):
 def make_download_token(user, version, disposition="attachment"):
     if disposition == "inline" and version.mime_type not in INLINE_MIME:
         disposition = "attachment"
-    return signing.TimestampSigner(salt=SIGNER_SALT).sign_object(
-        {"v": version.pk, "d": disposition, "u": user.pk}
-    )
+    return signing.TimestampSigner(salt=SIGNER_SALT).sign_object({"v": version.pk, "d": disposition, "u": user.pk})
 
 
 def make_download_url(request, user, version, disposition="attachment"):
@@ -219,7 +233,9 @@ def resolve_download_token(token):
 def fulfil_document_request(request, doc_request, document):
     if doc_request.status != DocumentRequest.Status.REQUESTED:
         raise WorkflowError("invalid_transition", f"Document request is already {doc_request.status}.")
-    if document.tenant_id != doc_request.tenant_id or (document.client_id and document.client_id != doc_request.client_id):
+    if document.tenant_id != doc_request.tenant_id or (
+        document.client_id and document.client_id != doc_request.client_id
+    ):
         raise ValidationError({"document": "Document does not belong to this client."})
     doc_request.status = DocumentRequest.Status.FULFILLED
     doc_request.fulfilled_document = document
@@ -230,8 +246,13 @@ def fulfil_document_request(request, doc_request, document):
     from comms.services import notify
 
     if doc_request.requested_by_id:
-        notify(doc_request.requested_by, tenant=doc_request.tenant, type=Notification.Type.DOCUMENT_REQUEST,
-               title=f"Document received: {doc_request.title}", link=f"/documents/{document.pk}")
+        notify(
+            doc_request.requested_by,
+            tenant=doc_request.tenant,
+            type=Notification.Type.DOCUMENT_REQUEST,
+            title=f"Document received: {doc_request.title}",
+            link=f"/documents/{document.pk}",
+        )
     return doc_request
 
 
@@ -241,8 +262,9 @@ PLACEHOLDER = re.compile(r"\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}")
 
 def render_template(template, values):
     values = values or {}
-    missing = [f["name"] for f in (template.fields or [])
-               if f.get("required") and not str(values.get(f["name"], "")).strip()]
+    missing = [
+        f["name"] for f in (template.fields or []) if f.get("required") and not str(values.get(f["name"], "")).strip()
+    ]
     if missing:
         raise ValidationError({"values": f"Missing required fields: {', '.join(missing)}"})
     unknown = []
@@ -266,8 +288,13 @@ def submit_template_for_review(request, template, approver):
         raise WorkflowError("invalid_transition", f"Template is {template.status}; only drafts can be submitted.")
     template.status = Template.Status.IN_REVIEW
     template.save(update_fields=["status", "updated_at"])
-    approval = Approval.objects.create(tenant=template.tenant, template=template, requested_by=request.user,
-                                       approver=approver, title=f"Template review: {template.name}")
+    approval = Approval.objects.create(
+        tenant=template.tenant,
+        template=template,
+        requested_by=request.user,
+        approver=approver,
+        title=f"Template review: {template.name}",
+    )
     log_event(request, "template.submitted_for_review", template, metadata={"approval": approval.pk})
     return approval
 
@@ -281,12 +308,19 @@ def export_template_pdf(request, template, values, *, title=None, client=None, m
     if unknown:
         raise ValidationError({"values": f"Missing values for placeholders: {', '.join(unknown)}"})
     title = title or template.name
-    pdf = render_text_pdf(title, text, meta_lines=[f"Template: {template.name} v{template.version}",
-                                                    f"Firm: {template.tenant.name}"])
+    pdf = render_text_pdf(
+        title, text, meta_lines=[f"Template: {template.name} v{template.version}", f"Firm: {template.tenant.name}"]
+    )
     doc, version = create_generated_document(
-        request, tenant=template.tenant, title=title, pdf_bytes=pdf,
+        request,
+        tenant=template.tenant,
+        title=title,
+        pdf_bytes=pdf,
         filename=f"{re.sub(r'[^a-zA-Z0-9]+', '-', title).strip('-').lower() or 'document'}.pdf",
-        category=Document.Category.FINAL, client=client, matter=matter, act=act,
+        category=Document.Category.FINAL,
+        client=client,
+        matter=matter,
+        act=act,
         tags=["generated", f"template-{template.pk}"],
     )
     log_event(request, "template.exported_pdf", template, metadata={"document": doc.pk, "version": version.pk})

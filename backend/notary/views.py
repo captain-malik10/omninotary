@@ -20,17 +20,26 @@ from .serializers import (
 )
 
 
-@extend_schema_view(list=extend_schema(summary="List notarial acts (PDF §6)"), create=extend_schema(summary="Create a notarial act (PDF §6)"))
+@extend_schema_view(
+    list=extend_schema(summary="List notarial acts (PDF §6)"),
+    create=extend_schema(summary="Create a notarial act (PDF §6)"),
+)
 class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/notarial-acts, POST /api/notarial-acts/{id}/complete, /corrections, /start, /cancel."""
 
     queryset = NotarialAct.objects.select_related("client", "notary", "service", "appointment").prefetch_related(
-        "evidence", "journal_entries")
+        "evidence", "journal_entries"
+    )
     serializer_class = NotarialActSerializer
     http_method_names = ["get", "post", "patch", "head", "options"]
     action_permissions = {"list": [IsStaff], "retrieve": [IsStaff], "*": [HasAnyRole(*roles.NOTARY_ROLES)]}
-    filterset_fields = {"status": ["exact"], "act_type": ["exact"], "notary": ["exact"], "client": ["exact"],
-                        "completed_at": ["gte", "lte"]}
+    filterset_fields = {
+        "status": ["exact"],
+        "act_type": ["exact"],
+        "notary": ["exact"],
+        "client": ["exact"],
+        "completed_at": ["gte", "lte"],
+    }
     search_fields = ["client__full_name", "location", "outcome"]
     ordering_fields = ["created_at", "completed_at"]
     audit_prefix = "notarial_act"
@@ -48,8 +57,11 @@ class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
             raise WorkflowError("act_locked", "Completed or cancelled acts cannot be edited; record a correction.")
         super().perform_update(serializer)
 
-    @extend_schema(summary="Complete an act — 409 lists every missing item (PDF §6)", request=None,
-                   responses={200: NotarialActSerializer})
+    @extend_schema(
+        summary="Complete an act — 409 lists every missing item (PDF §6)",
+        request=None,
+        responses={200: NotarialActSerializer},
+    )
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         act, entry = services.complete_act(request, self.get_object())
@@ -60,22 +72,27 @@ class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     @extend_schema(request=None, responses={200: NotarialActSerializer})
     @action(detail=True, methods=["post"])
     def start(self, request, pk=None):
-        return Response(self.get_serializer(
-            services.set_act_status(request, self.get_object(), NotarialAct.Status.IN_PROGRESS)).data)
+        return Response(
+            self.get_serializer(
+                services.set_act_status(request, self.get_object(), NotarialAct.Status.IN_PROGRESS)
+            ).data
+        )
 
     @extend_schema(request=None, responses={200: NotarialActSerializer})
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
-        return Response(self.get_serializer(
-            services.set_act_status(request, self.get_object(), NotarialAct.Status.CANCELLED)).data)
+        return Response(
+            self.get_serializer(services.set_act_status(request, self.get_object(), NotarialAct.Status.CANCELLED)).data
+        )
 
     @extend_schema(request=CorrectionSerializer, responses={201: NotaryJournalEntrySerializer})
     @action(detail=True, methods=["post"])
     def corrections(self, request, pk=None):
         s = CorrectionSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        entry = services.record_correction(request, self.get_object(), s.validated_data["reason"],
-                                           s.validated_data["changes"])
+        entry = services.record_correction(
+            request, self.get_object(), s.validated_data["reason"], s.validated_data["changes"]
+        )
         return Response(NotaryJournalEntrySerializer(entry).data, status=status.HTTP_201_CREATED)
 
 
@@ -102,8 +119,13 @@ class NotaryJournalEntryViewSet(TenantScopedViewSetMixin, viewsets.ReadOnlyModel
     ordering_fields = ["sequence_number", "recorded_at"]
 
 
-class SignatureRecordViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mixins.ListModelMixin,
-                             mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class SignatureRecordViewSet(
+    TenantScopedViewSetMixin,
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     queryset = SignatureRecord.objects.select_related("act", "document", "signer_user")
     serializer_class = SignatureRecordSerializer
     action_permissions = {"list": [IsStaff], "retrieve": [IsStaff], "*": [HasAnyRole(*roles.NOTARY_ROLES)]}

@@ -1,4 +1,5 @@
 """ReportLab helpers. Every generated PDF carries the DEMO watermark (no legal validity claimed)."""
+
 import io
 
 from django.utils import timezone

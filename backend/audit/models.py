@@ -5,10 +5,12 @@ from django.db import models
 class AuditEvent(models.Model):
     """Append-only activity log. tenant is nullable for platform-level events (e.g. platform admin login)."""
 
-    tenant = models.ForeignKey("accounts.Tenant", on_delete=models.PROTECT, null=True, blank=True,
-                               related_name="audit_events")
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                              related_name="audit_events")
+    tenant = models.ForeignKey(
+        "accounts.Tenant", on_delete=models.PROTECT, null=True, blank=True, related_name="audit_events"
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="audit_events"
+    )
     actor_email = models.EmailField(blank=True, help_text="Denormalised so history survives user deletion.")
     actor_role = models.CharField(max_length=32, blank=True)
     action = models.CharField(max_length=100, db_index=True)

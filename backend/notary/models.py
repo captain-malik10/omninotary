@@ -20,22 +20,27 @@ class NotarialAct(TenantOwnedModel):
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
 
-    appointment = models.ForeignKey("scheduling.Appointment", on_delete=models.PROTECT, null=True, blank=True,
-                                    related_name="notarial_acts")
+    appointment = models.ForeignKey(
+        "scheduling.Appointment", on_delete=models.PROTECT, null=True, blank=True, related_name="notarial_acts"
+    )
     client = models.ForeignKey("clients.Client", on_delete=models.PROTECT, related_name="notarial_acts")
-    service = models.ForeignKey("scheduling.Service", on_delete=models.PROTECT, null=True, blank=True,
-                                related_name="notarial_acts")
+    service = models.ForeignKey(
+        "scheduling.Service", on_delete=models.PROTECT, null=True, blank=True, related_name="notarial_acts"
+    )
     notary = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="notarial_acts")
     act_type = models.CharField(max_length=30, choices=ActType.choices)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT, db_index=True)
     location = models.CharField(max_length=255, blank=True)
-    mode = models.CharField(max_length=20, choices=[("in_person", "In person"), ("remote_demo", "Remote (demo)")],
-                            default="in_person")
-    parties = models.JSONField(default=list, blank=True,
-                               help_text='[{"name": "...", "role": "signer|witness|...", "id_check": <id>}]')
+    mode = models.CharField(
+        max_length=20, choices=[("in_person", "In person"), ("remote_demo", "Remote (demo)")], default="in_person"
+    )
+    parties = models.JSONField(
+        default=list, blank=True, help_text='[{"name": "...", "role": "signer|witness|...", "id_check": <id>}]'
+    )
     evidence = models.ManyToManyField("documents.Document", blank=True, related_name="notarial_acts")
-    identity_check = models.ForeignKey("clients.IdentityCheck", on_delete=models.PROTECT, null=True, blank=True,
-                                       related_name="notarial_acts")
+    identity_check = models.ForeignKey(
+        "clients.IdentityCheck", on_delete=models.PROTECT, null=True, blank=True, related_name="notarial_acts"
+    )
     outcome = models.TextField(blank=True)
     performed_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -98,8 +103,7 @@ class NotaryJournalEntry(TenantOwnedModel):
     reference = models.CharField(max_length=32, help_text="e.g. NJ-2026-000001")
     sequence_number = models.PositiveIntegerField()
     entry_type = models.CharField(max_length=20, choices=EntryType.choices, default=EntryType.ORIGINAL)
-    supersedes = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True,
-                                   related_name="corrections")
+    supersedes = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="corrections")
     snapshot = models.JSONField(default=dict, help_text="Frozen copy of act data at the time of recording.")
     correction_reason = models.TextField(blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
@@ -114,8 +118,10 @@ class NotaryJournalEntry(TenantOwnedModel):
         constraints = [
             models.UniqueConstraint(fields=["tenant", "reference"], name="uniq_journal_reference_per_tenant"),
             models.CheckConstraint(
-                condition=(models.Q(entry_type="original", supersedes__isnull=True)
-                           | models.Q(entry_type="correction", supersedes__isnull=False)),
+                condition=(
+                    models.Q(entry_type="original", supersedes__isnull=True)
+                    | models.Q(entry_type="correction", supersedes__isnull=False)
+                ),
                 name="journal_correction_requires_supersedes",
             ),
         ]
@@ -146,18 +152,23 @@ class SignatureRecord(TenantOwnedModel):
         WET_INK = "wet_ink", "Wet-ink signature (recorded)"
         SEAL = "seal", "Notary seal / stamp (recorded)"
 
-    act = models.ForeignKey(NotarialAct, on_delete=models.PROTECT, null=True, blank=True,
-                            related_name="signature_records")
-    document = models.ForeignKey("documents.Document", on_delete=models.PROTECT, null=True, blank=True,
-                                 related_name="signature_records")
-    document_version = models.ForeignKey("documents.DocumentVersion", on_delete=models.PROTECT, null=True,
-                                         blank=True, related_name="signature_records")
+    act = models.ForeignKey(
+        NotarialAct, on_delete=models.PROTECT, null=True, blank=True, related_name="signature_records"
+    )
+    document = models.ForeignKey(
+        "documents.Document", on_delete=models.PROTECT, null=True, blank=True, related_name="signature_records"
+    )
+    document_version = models.ForeignKey(
+        "documents.DocumentVersion", on_delete=models.PROTECT, null=True, blank=True, related_name="signature_records"
+    )
     signer_name = models.CharField(max_length=200)
     signer_role = models.CharField(max_length=50, help_text="signer, witness, notary, ...")
-    signer_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                    related_name="+")
-    signature_type = models.CharField(max_length=20, choices=SignatureType.choices,
-                                      default=SignatureType.DEMO_ESIGNATURE)
+    signer_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    signature_type = models.CharField(
+        max_length=20, choices=SignatureType.choices, default=SignatureType.DEMO_ESIGNATURE
+    )
     seal_identifier = models.CharField(max_length=100, blank=True)
     is_demo = models.BooleanField(default=True)
     legally_compliant = models.BooleanField(

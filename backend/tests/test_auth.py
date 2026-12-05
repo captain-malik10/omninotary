@@ -43,8 +43,10 @@ def test_login_failure_and_error_format(firm_a):
 
 
 def test_login_is_rate_limited(firm_a, settings):
-    codes = [api().post("/api/auth/login", {"email": "x@example.com", "password": "nope"}, format="json").status_code
-             for _ in range(12)]
+    codes = [
+        api().post("/api/auth/login", {"email": "x@example.com", "password": "nope"}, format="json").status_code
+        for _ in range(12)
+    ]
     assert 429 in codes
     r = api().post("/api/auth/login", {"email": "x@example.com", "password": "nope"}, format="json")
     assert r.data["error"]["code"] == "throttled"
@@ -62,30 +64,41 @@ def test_logout_blacklists_refresh_token(firm_a):
 
 def test_client_self_registration_links_existing_client(firm_a):
     Client.objects.create(tenant=firm_a.tenant, full_name="Walk-in Person", email="walkin@example.com")
-    r = api().post("/api/auth/register", {"tenant_slug": "alpha", "email": "walkin@example.com",
-                                          "full_name": "Walk-in Person", "password": PASSWORD}, format="json")
+    r = api().post(
+        "/api/auth/register",
+        {"tenant_slug": "alpha", "email": "walkin@example.com", "full_name": "Walk-in Person", "password": PASSWORD},
+        format="json",
+    )
     assert r.status_code == 201, r.content
     user = User.objects.get(email="walkin@example.com")
     assert user.role_id == "client" and user.tenant == firm_a.tenant
     assert Client.objects.get(email="walkin@example.com").portal_user == user
-    r = api().post("/api/auth/register", {"tenant_slug": "nope", "email": "a@example.com", "full_name": "A",
-                                          "password": PASSWORD}, format="json")
+    r = api().post(
+        "/api/auth/register",
+        {"tenant_slug": "nope", "email": "a@example.com", "full_name": "A", "password": PASSWORD},
+        format="json",
+    )
     assert r.status_code == 400 and "tenant_slug" in r.data["error"]["details"]
 
 
 def test_invite_and_accept(firm_a):
-    r = api(firm_a.admin).post("/api/auth/invite", {"email": "new.lawyer@example.com", "role": "lawyer"},
-                               format="json")
+    r = api(firm_a.admin).post("/api/auth/invite", {"email": "new.lawyer@example.com", "role": "lawyer"}, format="json")
     assert r.status_code == 201, r.content
     assert len(mail.outbox) == 1
     token = Invitation.objects.get(email="new.lawyer@example.com").token
-    assert api(firm_a.lawyer).post("/api/auth/invite", {"email": "x@example.com", "role": "lawyer"},
-                                   format="json").status_code == 403
-    r = api().post("/api/auth/accept-invite", {"token": token, "full_name": "New Lawyer", "password": PASSWORD},
-                   format="json")
+    assert (
+        api(firm_a.lawyer)
+        .post("/api/auth/invite", {"email": "x@example.com", "role": "lawyer"}, format="json")
+        .status_code
+        == 403
+    )
+    r = api().post(
+        "/api/auth/accept-invite", {"token": token, "full_name": "New Lawyer", "password": PASSWORD}, format="json"
+    )
     assert r.status_code == 201 and r.data["user"]["role"] == "lawyer"
-    r = api().post("/api/auth/accept-invite", {"token": token, "full_name": "Again", "password": PASSWORD},
-                   format="json")
+    r = api().post(
+        "/api/auth/accept-invite", {"token": token, "full_name": "Again", "password": PASSWORD}, format="json"
+    )
     assert r.status_code == 400  # single use
 
 
@@ -93,11 +106,18 @@ def test_password_reset_flow(firm_a):
     r = api().post("/api/auth/password-reset", {"email": firm_a.assistant.email}, format="json")
     assert r.status_code == 200 and len(mail.outbox) == 1
     m = re.search(r"uid=([^&\s]+)&token=([^\s]+)", mail.outbox[0].body)
-    r = api().post("/api/auth/password-reset/confirm", {"uid": m.group(1), "token": m.group(2),
-                                                        "new_password": "An0ther!Strong-pass"}, format="json")
+    r = api().post(
+        "/api/auth/password-reset/confirm",
+        {"uid": m.group(1), "token": m.group(2), "new_password": "An0ther!Strong-pass"},
+        format="json",
+    )
     assert r.status_code == 200
-    assert api().post("/api/auth/login", {"email": firm_a.assistant.email, "password": "An0ther!Strong-pass"},
-                      format="json").status_code == 200
+    assert (
+        api()
+        .post("/api/auth/login", {"email": firm_a.assistant.email, "password": "An0ther!Strong-pass"}, format="json")
+        .status_code
+        == 200
+    )
     # Unknown emails get the same answer (no enumeration)
     assert api().post("/api/auth/password-reset", {"email": "nobody@example.com"}, format="json").status_code == 200
 

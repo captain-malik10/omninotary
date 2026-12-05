@@ -15,13 +15,19 @@ from .models import Client, ClientConsent, IdentityCheck
 from .serializers import ClientConsentSerializer, ClientSerializer, IdentityCheckSerializer, IdentityReviewSerializer
 
 
-@extend_schema_view(list=extend_schema(summary="List clients (PDF §6 GET /api/clients)"), create=extend_schema(summary="Create a client (PDF §6 POST /api/clients)"))
+@extend_schema_view(
+    list=extend_schema(summary="List clients (PDF §6 GET /api/clients)"),
+    create=extend_schema(summary="Create a client (PDF §6 POST /api/clients)"),
+)
 class ClientViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/clients — intake & profiles (staff). Clients see only their own profile."""
 
     queryset = Client.objects.prefetch_related(
-        "consents", "matters",
-        Prefetch("identity_checks", queryset=IdentityCheck.objects.order_by("-created_at", "-id"), to_attr="checks_desc"),
+        "consents",
+        "matters",
+        Prefetch(
+            "identity_checks", queryset=IdentityCheck.objects.order_by("-created_at", "-id"), to_attr="checks_desc"
+        ),
     ).order_by("full_name")
     serializer_class = ClientSerializer
     client_lookup = "portal_user"
@@ -55,8 +61,13 @@ class ClientConsentViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     audit_prefix = "consent"
 
 
-class IdentityCheckViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mixins.ListModelMixin,
-                           mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class IdentityCheckViewSet(
+    TenantScopedViewSetMixin,
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     """Identity verification workflow. Upload evidence (staff or the client), then
     POST /api/identity-checks/{id}/review {decision: verify|reject|simulate}."""
 
@@ -85,13 +96,20 @@ class IdentityCheckViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mi
 
             raise PermissionDenied("Clients can only submit their own identity evidence.")
         check = services.create_identity_check(
-            request, client=client, id_type=d["id_type"], id_number=d["id_number"],
-            evidence_document=d.get("evidence_document"), evidence_file=d.get("evidence_file"),
+            request,
+            client=client,
+            id_type=d["id_type"],
+            id_number=d["id_number"],
+            evidence_document=d.get("evidence_document"),
+            evidence_file=d.get("evidence_file"),
         )
         return Response(self.get_serializer(check).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(summary="Review an identity check: verify / reject / simulate (PDF §6)",
-                   request=IdentityReviewSerializer, responses={200: IdentityCheckSerializer})
+    @extend_schema(
+        summary="Review an identity check: verify / reject / simulate (PDF §6)",
+        request=IdentityReviewSerializer,
+        responses={200: IdentityCheckSerializer},
+    )
     @action(detail=True, methods=["post"])
     def review(self, request, pk=None):
         check = self.get_object()

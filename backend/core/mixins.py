@@ -10,7 +10,8 @@ class TenantScopedViewSetMixin:
     """Filters every queryset by request.user.tenant and assigns tenant on create.
 
     - platform_admin: sees all tenants (may pass ?tenant=<id> to narrow; must pass ?tenant=<id> on create).
-    - client: additionally restricted via `filter_for_client(qs)` (default: `client_lookup`, e.g. "client__portal_user").
+    - client: additionally restricted via `filter_for_client(qs)`
+      (default: `client_lookup`, e.g. "client__portal_user").
     - `action_permissions = {"list": [IsStaff], "create": [HasAnyRole(...)], "*": [...]}` overrides
       permission_classes per action ("*" = default for unspecified actions).
     - create/update/destroy are audited as "<audit_prefix>.created|updated|deleted".
@@ -90,8 +91,12 @@ class TenantScopedViewSetMixin:
 
     def perform_update(self, serializer):
         instance = serializer.save()
-        log_event(self.request, self._audit_name("updated"), instance,
-                  metadata={"fields": sorted(serializer.validated_data.keys())})
+        log_event(
+            self.request,
+            self._audit_name("updated"),
+            instance,
+            metadata={"fields": sorted(serializer.validated_data.keys())},
+        )
         return instance
 
     def perform_destroy(self, instance):

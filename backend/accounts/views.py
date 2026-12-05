@@ -37,8 +37,7 @@ def _token_payload(user):
     refresh = RefreshToken.for_user(user)
     refresh["role"] = user.role_id
     refresh["tenant"] = user.tenant_id
-    return {"access": str(refresh.access_token), "refresh": str(refresh),
-            "user": UserProfileSerializer(user).data}
+    return {"access": str(refresh.access_token), "refresh": str(refresh), "user": UserProfileSerializer(user).data}
 
 
 class LoginView(APIView):
@@ -46,14 +45,16 @@ class LoginView(APIView):
     authentication_classes = []
     throttle_classes = [LoginRateThrottle]
 
-    @extend_schema(summary="Login — returns JWT access/refresh + profile (PDF §6)", request=LoginSerializer,
-                   responses={200: dict})
+    @extend_schema(
+        summary="Login — returns JWT access/refresh + profile (PDF §6)", request=LoginSerializer, responses={200: dict}
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         if not serializer.is_valid():
             log_event(request, "auth.login_failed", metadata={"email": request.data.get("email", "")})
-            return error_response("invalid_credentials", "Invalid email or password.",
-                                  http_status=status.HTTP_401_UNAUTHORIZED)
+            return error_response(
+                "invalid_credentials", "Invalid email or password.", http_status=status.HTTP_401_UNAUTHORIZED
+            )
         user = serializer.validated_data["user"]
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
@@ -111,8 +112,12 @@ class RegisterView(APIView):
         d = serializer.validated_data
         with transaction.atomic():
             user = User.objects.create_user(
-                email=d["email"], password=d["password"], full_name=d["full_name"],
-                phone=d.get("phone", ""), tenant=d["tenant"], role_id=roles.CLIENT,
+                email=d["email"],
+                password=d["password"],
+                full_name=d["full_name"],
+                phone=d.get("phone", ""),
+                tenant=d["tenant"],
+                role_id=roles.CLIENT,
             )
             _link_client_profile(user)
             log_event(request, "auth.registered", user, actor=user, tenant=user.tenant)
@@ -131,8 +136,14 @@ def _link_client_profile(user):
         client.portal_user = user
         client.save(update_fields=["portal_user", "updated_at"])
     else:
-        Client.objects.create(tenant=user.tenant, client_type="individual", full_name=user.full_name,
-                              email=user.email, phone=user.phone, portal_user=user)
+        Client.objects.create(
+            tenant=user.tenant,
+            client_type="individual",
+            full_name=user.full_name,
+            email=user.email,
+            phone=user.phone,
+            portal_user=user,
+        )
 
 
 class InvitationViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -156,20 +167,31 @@ class InvitationViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets
 
     def create(self, request, *args, **kwargs):
         if not request.user.tenant_id:
-            return error_response("no_tenant", "Only firm administrators of a tenant can invite users.",
-                                  http_status=status.HTTP_403_FORBIDDEN)
+            return error_response(
+                "no_tenant",
+                "Only firm administrators of a tenant can invite users.",
+                http_status=status.HTTP_403_FORBIDDEN,
+            )
         return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         inv = serializer.save(tenant=self.request.user.tenant, invited_by=self.request.user)
         link = f"{settings.FRONTEND_URL}/accept-invite?token={inv.token}"
         send_branded_email(
-            inv.email, f"You are invited to {inv.tenant.name}", f"Join {inv.tenant.name} on OmniNotary",
-            [f"{self.request.user.full_name} invited you to join {inv.tenant.name} as {inv.role.name}.",
-             "Click the button below to set your name and password."],
-            action_url=link, action_label="Accept invitation",
-            details={"Firm": inv.tenant.name, "Role": inv.role.name,
-                     "Link expires": f"{inv.expires_at:%Y-%m-%d %H:%M %Z}"},
+            inv.email,
+            f"You are invited to {inv.tenant.name}",
+            f"Join {inv.tenant.name} on OmniNotary",
+            [
+                f"{self.request.user.full_name} invited you to join {inv.tenant.name} as {inv.role.name}.",
+                "Click the button below to set your name and password.",
+            ],
+            action_url=link,
+            action_label="Accept invitation",
+            details={
+                "Firm": inv.tenant.name,
+                "Role": inv.role.name,
+                "Link expires": f"{inv.expires_at:%Y-%m-%d %H:%M %Z}",
+            },
         )
         log_event(self.request, "invitation.created", inv, metadata={"email": inv.email, "role": inv.role_id})
 
@@ -187,8 +209,13 @@ class AcceptInviteView(APIView):
         inv = d["invitation"]
         with transaction.atomic():
             user = User.objects.create_user(
-                email=inv.email, password=d["password"], full_name=d["full_name"], phone=d.get("phone", ""),
-                tenant=inv.tenant, office=inv.office, role_id=inv.role_id,
+                email=inv.email,
+                password=d["password"],
+                full_name=d["full_name"],
+                phone=d.get("phone", ""),
+                tenant=inv.tenant,
+                office=inv.office,
+                role_id=inv.role_id,
             )
             inv.accepted_at = timezone.now()
             inv.save(update_fields=["accepted_at", "updated_at"])
@@ -213,10 +240,16 @@ class PasswordResetRequestView(APIView):
             token = default_token_generator.make_token(user)
             link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
             send_branded_email(
-                user.email, "Password reset", "Reset your password",
-                [f"Hello {user.full_name},", "We received a request to reset your OmniNotary password. "
-                 "If it was not you, ignore this email — your password stays unchanged."],
-                action_url=link, action_label="Choose a new password",
+                user.email,
+                "Password reset",
+                "Reset your password",
+                [
+                    f"Hello {user.full_name},",
+                    "We received a request to reset your OmniNotary password. "
+                    "If it was not you, ignore this email — your password stays unchanged.",
+                ],
+                action_url=link,
+                action_label="Choose a new password",
             )
             log_event(request, "auth.password_reset_requested", user, actor=user)
         # Same response whether or not the account exists (no user enumeration).

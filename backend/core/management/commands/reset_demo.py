@@ -5,8 +5,10 @@ from core.demo_reset import DEMO_TENANT_SLUGS, reset_demo_data
 
 
 class Command(BaseCommand):
-    help = (f"Delete ONLY the demo tenants {DEMO_TENANT_SLUGS} and the demo platform admin. Requires "
-            "ALLOW_DEMO_RESET=True and --yes. The journal trigger permits these deletes only inside this transaction.")
+    help = (
+        f"Delete ONLY the demo tenants {DEMO_TENANT_SLUGS} and the demo platform admin. Requires "
+        "ALLOW_DEMO_RESET=True and --yes. The journal trigger permits these deletes only inside this transaction."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--yes", action="store_true", help="Confirm deletion of the demo tenants.")

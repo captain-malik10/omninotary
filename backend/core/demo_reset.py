@@ -7,6 +7,7 @@ Safety model (DECISIONS D54):
   the end of this single transaction; UPDATE/TRUNCATE on the journal stay impossible;
 - all deferred FK constraints are checked before commit (SET CONSTRAINTS ALL IMMEDIATE).
 """
+
 import shutil
 from pathlib import Path
 
@@ -48,14 +49,21 @@ def reset_demo_data(log=print):
             for m2m in model._meta.many_to_many:
                 through = m2m.remote_field.through._meta
                 src = qn(m2m.m2m_column_name())
-                cur.execute(f"DELETE FROM {qn(through.db_table)} WHERE {src} IN "
-                            f"(SELECT id FROM {table} WHERE tenant_id = ANY(%s))", [tenant_ids])
+                cur.execute(
+                    f"DELETE FROM {qn(through.db_table)} WHERE {src} IN "
+                    f"(SELECT id FROM {table} WHERE tenant_id = ANY(%s))",
+                    [tenant_ids],
+                )
         # Audit events of the demo tenants or written by demo users
-        cur.execute("DELETE FROM audit_auditevent WHERE tenant_id = ANY(%s) OR actor_id = ANY(%s)",
-                    [tenant_ids, user_ids])
+        cur.execute(
+            "DELETE FROM audit_auditevent WHERE tenant_id = ANY(%s) OR actor_id = ANY(%s)", [tenant_ids, user_ids]
+        )
         # JWT tokens of demo users
-        cur.execute("DELETE FROM token_blacklist_blacklistedtoken WHERE token_id IN "
-                    "(SELECT id FROM token_blacklist_outstandingtoken WHERE user_id = ANY(%s))", [user_ids])
+        cur.execute(
+            "DELETE FROM token_blacklist_blacklistedtoken WHERE token_id IN "
+            "(SELECT id FROM token_blacklist_outstandingtoken WHERE user_id = ANY(%s))",
+            [user_ids],
+        )
         cur.execute("DELETE FROM token_blacklist_outstandingtoken WHERE user_id = ANY(%s)", [user_ids])
         cur.execute("DELETE FROM django_admin_log WHERE user_id = ANY(%s)", [user_ids])
         for model in _tenant_owned_models():
@@ -81,8 +89,11 @@ def reset_demo_data(log=print):
 
     from audit.services import log_event
 
-    log_event(None, "demo.reset", metadata={"tenants": DEMO_TENANT_SLUGS,
-                                            "rows": {k: v for k, v in deleted.items() if v}})
-    log(f"Demo data removed: {sum(deleted.values())} rows "
-        f"({deleted.get('accounts.Tenant', 0)} tenants, {deleted.get('accounts.User', 0)} users).")
+    log_event(
+        None, "demo.reset", metadata={"tenants": DEMO_TENANT_SLUGS, "rows": {k: v for k, v in deleted.items() if v}}
+    )
+    log(
+        f"Demo data removed: {sum(deleted.values())} rows "
+        f"({deleted.get('accounts.Tenant', 0)} tenants, {deleted.get('accounts.User', 0)} users)."
+    )
     return deleted

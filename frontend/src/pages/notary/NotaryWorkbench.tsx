@@ -183,7 +183,7 @@ function ActDrawer({ id, onClose }: { id: number; onClose: () => void }) {
   const [uploading, setUploading] = useState(false);
   const [attach, setAttach] = useState("");
   const [correcting, setCorrecting] = useState(false);
-  const evidenceIds: number[] = act?.evidence ?? [];
+  const evidenceIds: number[] = useMemo(() => act?.evidence ?? [], [act?.evidence]);
   const evidence = useMemo(() => (docs.data ?? []).filter((d) => evidenceIds.includes(d.id)), [docs.data, evidenceIds]);
   const attachable = (docs.data ?? []).filter((d) => !evidenceIds.includes(d.id));
 

@@ -1,0 +1,35 @@
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle, isort, bugbear, pyupgrade, django-specific, simplify (selected safe subset)
+select = ["F", "E", "W", "I", "B", "UP", "DJ"]
+ignore = [
+    "B904",   # raise ... from err inside except: DRF exceptions are intentionally re-raised without chaining
+    "DJ001",  # null=True on CharField is not used; rule noisy for blank-only fields
+    "DJ008",  # __str__ is defined where useful; not required on every model
+    "B008",   # function calls in defaults (e.g. timedelta) are deliberate
+    "UP038",  # isinstance(x, (A, B)) style is fine
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "accounts", "audit", "clients", "scheduling", "notary", "matters", "documents",
+                     "billing", "comms", "reports", "portal", "public", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.coverage.run]
+source = ["."]
+omit = ["*/migrations/*", "tests/*", ".venv/*", "manage.py", "config/asgi.py", "config/wsgi.py", "scripts/*"]
+
+[tool.coverage.report]
+skip_empty = true
+
+[tool.ruff.lint.per-file-ignores]
+# Long literal strings (HTML email template, seed copy, Postman descriptions) are clearer unwrapped.
+"core/emails.py" = ["E501"]
+"core/demo_seed.py" = ["E501", "E731"]
+"scripts/*" = ["E501"]

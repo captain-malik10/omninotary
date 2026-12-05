@@ -29,8 +29,9 @@ def mask_id_number(value):
 
 def expire_stale_checks(tenant=None, client=None):
     """Verified checks past expires_at become expired (and client status follows)."""
-    qs = IdentityCheck.objects.filter(status=IdentityCheck.Status.VERIFIED, expires_at__isnull=False,
-                                      expires_at__lte=timezone.now())
+    qs = IdentityCheck.objects.filter(
+        status=IdentityCheck.Status.VERIFIED, expires_at__isnull=False, expires_at__lte=timezone.now()
+    )
     if tenant is not None:
         qs = qs.filter(tenant=tenant)
     if client is not None:
@@ -65,8 +66,11 @@ def sync_identification_status(client):
 def has_valid_identity(client):
     expire_stale_checks(client=client)
     check = latest_identity_check(client)
-    return bool(check and check.status == IdentityCheck.Status.VERIFIED
-                and (check.expires_at is None or check.expires_at > timezone.now())), check
+    return bool(
+        check
+        and check.status == IdentityCheck.Status.VERIFIED
+        and (check.expires_at is None or check.expires_at > timezone.now())
+    ), check
 
 
 @transaction.atomic
@@ -76,15 +80,25 @@ def create_identity_check(request, *, client, id_type, id_number, evidence_docum
 
     if evidence_file is not None:
         evidence_document, _ = create_document(
-            request, tenant=client.tenant, uploaded=evidence_file, title=f"ID evidence — {client.full_name}",
-            category=Document.Category.IDENTITY, client=client, is_sensitive=True,
-            visibility=Document.Visibility.STAFF_ONLY, tags=["identity"],
+            request,
+            tenant=client.tenant,
+            uploaded=evidence_file,
+            title=f"ID evidence — {client.full_name}",
+            category=Document.Category.IDENTITY,
+            client=client,
+            is_sensitive=True,
+            visibility=Document.Visibility.STAFF_ONLY,
+            tags=["identity"],
         )
     if evidence_document is not None and evidence_document.client_id not in (None, client.pk):
         raise ValidationError({"evidence_document": "Evidence document belongs to another client."})
     check = IdentityCheck.objects.create(
-        tenant=client.tenant, client=client, id_type=id_type, id_number_masked=mask_id_number(id_number),
-        evidence_document=evidence_document, status=IdentityCheck.Status.PENDING,
+        tenant=client.tenant,
+        client=client,
+        id_type=id_type,
+        id_number_masked=mask_id_number(id_number),
+        evidence_document=evidence_document,
+        status=IdentityCheck.Status.PENDING,
     )
     sync_identification_status(client)
     log_event(request, "identity_check.submitted", check, metadata={"id_type": id_type})
@@ -95,17 +109,20 @@ def create_identity_check(request, *, client, id_type, id_number, evidence_docum
 def review_identity_check(request, check, *, decision, rejection_reason="", expires_at=None):
     check = IdentityCheck.objects.select_for_update(of=("self",)).select_related("client", "tenant").get(pk=check.pk)
     if check.status != IdentityCheck.Status.PENDING:
-        raise WorkflowError("invalid_transition", f"Identity check is already {check.status}.",
-                            {"current_status": check.status})
+        raise WorkflowError(
+            "invalid_transition", f"Identity check is already {check.status}.", {"current_status": check.status}
+        )
     now = timezone.now()
-    validity = int((check.tenant.jurisdiction_settings or {}).get("identity_check_validity_days",
-                                                                  DEFAULT_ID_VALIDITY_DAYS))
+    validity = int(
+        (check.tenant.jurisdiction_settings or {}).get("identity_check_validity_days", DEFAULT_ID_VALIDITY_DAYS)
+    )
     check.reviewer = request.user
     check.reviewed_at = now
 
     if decision == "simulate":
-        result = get_identity_adapter().verify(id_type=check.id_type, id_number=check.id_number_masked,
-                                               full_name=check.client.full_name)
+        result = get_identity_adapter().verify(
+            id_type=check.id_type, id_number=check.id_number_masked, full_name=check.client.full_name
+        )
         check.method = IdentityCheck.Method.DEMO_SIMULATED
         check.is_demo = True
         check.provider_reference = result.reference
@@ -129,10 +146,14 @@ def review_identity_check(request, check, *, decision, rejection_reason="", expi
         raise ValidationError({"decision": "Must be one of verify, reject, simulate."})
     check.save()
     sync_identification_status(check.client)
-    log_event(request, f"identity_check.{check.status}", check,
-              metadata={"method": check.method, "is_demo": check.is_demo})
-    notify_client(check.client, type=Notification.Type.IDENTITY,
-                  title=f"Identity check {check.get_status_display().lower()}",
-                  body=check.rejection_reason if check.status == IdentityCheck.Status.REJECTED else "",
-                  link="/portal")
+    log_event(
+        request, f"identity_check.{check.status}", check, metadata={"method": check.method, "is_demo": check.is_demo}
+    )
+    notify_client(
+        check.client,
+        type=Notification.Type.IDENTITY,
+        title=f"Identity check {check.get_status_display().lower()}",
+        body=check.rejection_reason if check.status == IdentityCheck.Status.REJECTED else "",
+        link="/portal",
+    )
     return check

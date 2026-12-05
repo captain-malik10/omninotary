@@ -29,8 +29,9 @@ class Client(TenantOwnedModel):
         max_length=20, choices=IdentificationStatus.choices, default=IdentificationStatus.UNVERIFIED, db_index=True
     )
     notes = models.TextField(blank=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name="+")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         ordering = ["full_name"]
@@ -94,8 +95,9 @@ class IdentityCheck(TenantOwnedModel):
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     method = models.CharField(max_length=20, choices=Method.choices, default=Method.MANUAL)
-    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                 related_name="identity_reviews")
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="identity_reviews"
+    )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     expires_at = models.DateTimeField(null=True, blank=True)
     rejection_reason = models.TextField(blank=True)

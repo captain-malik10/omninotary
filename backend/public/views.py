@@ -1,4 +1,5 @@
 """Unauthenticated endpoints: public service directory and appointment request form (PDF §4 screen 1)."""
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
@@ -28,8 +29,10 @@ class PublicTenantSerializer(serializers.ModelSerializer):
         fields = ["name", "slug", "offices"]
 
     def get_offices(self, obj) -> list[dict]:
-        return [{"id": o.id, "name": o.name, "address": o.address, "timezone": o.timezone}
-                for o in obj.offices.filter(is_active=True)]
+        return [
+            {"id": o.id, "name": o.name, "address": o.address, "timezone": o.timezone}
+            for o in obj.offices.filter(is_active=True)
+        ]
 
 
 class AppointmentRequestSerializer(serializers.Serializer):
@@ -114,8 +117,7 @@ class PublicSlotsView(APIView):
             for s in free_slots(notary, day, service.duration_minutes, office):
                 seen.setdefault(s["start_at"], {**s, "available_notaries": 0})
                 seen[s["start_at"]]["available_notaries"] += 1
-        return Response({"service": service.pk, "date": day.isoformat(),
-                         "slots": [seen[k] for k in sorted(seen)]})
+        return Response({"service": service.pk, "date": day.isoformat(), "slots": [seen[k] for k in sorted(seen)]})
 
 
 class PublicAppointmentRequestThrottle(AnonRateThrottle):
@@ -156,28 +158,62 @@ class PublicAppointmentRequestView(APIView):
             created = client is None
             if created:
                 client = Client.objects.create(
-                    tenant=tenant, client_type=d["client_type"], full_name=d["full_name"],
-                    company_name=d.get("company_name", ""), email=email, phone=d.get("phone", ""),
+                    tenant=tenant,
+                    client_type=d["client_type"],
+                    full_name=d["full_name"],
+                    company_name=d.get("company_name", ""),
+                    email=email,
+                    phone=d.get("phone", ""),
                 )
                 log_event(request, "client.created", client, tenant=tenant, metadata={"source": "public_request"})
             from django.utils import timezone
 
-            ClientConsent.objects.create(tenant=tenant, client=client,
-                                         consent_type=ClientConsent.ConsentType.DATA_PROCESSING, granted=True,
-                                         granted_at=timezone.now(), text_version="public-form-v1")
-            appt = create_appointment(request, tenant=tenant, client=client, service=service, start_at=d["start_at"],
-                                      mode=d["mode"], office=office, notes=d.get("notes", ""))
+            ClientConsent.objects.create(
+                tenant=tenant,
+                client=client,
+                consent_type=ClientConsent.ConsentType.DATA_PROCESSING,
+                granted=True,
+                granted_at=timezone.now(),
+                text_version="public-form-v1",
+            )
+            appt = create_appointment(
+                request,
+                tenant=tenant,
+                client=client,
+                service=service,
+                start_at=d["start_at"],
+                mode=d["mode"],
+                office=office,
+                notes=d.get("notes", ""),
+            )
             docs = []
             for f in d.get("files") or []:
-                doc, _ = create_document(request, tenant=tenant, uploaded=f, title=f.name,
-                                         category=Document.Category.SUPPORTING, client=client, appointment=appt,
-                                         visibility=Document.Visibility.CLIENT_VISIBLE, tags=["public-request"])
+                doc, _ = create_document(
+                    request,
+                    tenant=tenant,
+                    uploaded=f,
+                    title=f.name,
+                    category=Document.Category.SUPPORTING,
+                    client=client,
+                    appointment=appt,
+                    visibility=Document.Visibility.CLIENT_VISIBLE,
+                    tags=["public-request"],
+                )
                 docs.append(doc.pk)
-        return Response({
-            "appointment": {"id": appt.pk, "status": appt.status, "service": service.name,
-                            "start_at": appt.start_at, "end_at": appt.end_at, "quoted_fee": str(appt.fee)},
-            "client_created": created,
-            "documents": docs,
-            "message": "Request received. The office will confirm availability and the fee. "
-                       "Create a portal account with the same email to follow its status.",
-        }, status=status.HTTP_201_CREATED)
+        return Response(
+            {
+                "appointment": {
+                    "id": appt.pk,
+                    "status": appt.status,
+                    "service": service.name,
+                    "start_at": appt.start_at,
+                    "end_at": appt.end_at,
+                    "quoted_fee": str(appt.fee),
+                },
+                "client_created": created,
+                "documents": docs,
+                "message": "Request received. The office will confirm availability and the fee. "
+                "Create a portal account with the same email to follow its status.",
+            },
+            status=status.HTTP_201_CREATED,
+        )

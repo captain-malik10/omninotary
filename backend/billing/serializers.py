@@ -12,8 +12,16 @@ from .models import Invoice, InvoiceLine, Payment
 class InvoiceLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = InvoiceLine
-        fields = ["id", "service", "description", "quantity", "unit_price", "discount_percent", "tax_rate",
-                  "line_total"]
+        fields = [
+            "id",
+            "service",
+            "description",
+            "quantity",
+            "unit_price",
+            "discount_percent",
+            "tax_rate",
+            "line_total",
+        ]
         read_only_fields = fields
 
 
@@ -21,12 +29,20 @@ class InvoiceLineInputSerializer(serializers.Serializer):
     service = serializers.PrimaryKeyRelatedField(queryset=Service.objects.all(), required=False, allow_null=True)
     description = serializers.CharField(max_length=255, required=False, allow_blank=True)
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0.01"), default=1)
-    unit_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False,
-                                          allow_null=True)
-    discount_percent = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal("0"),
-                                                max_value=Decimal("100"), default=0)
-    tax_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=Decimal("0"),
-                                        max_value=Decimal("100"), required=False, allow_null=True)
+    unit_price = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False, allow_null=True
+    )
+    discount_percent = serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("100"), default=0
+    )
+    tax_rate = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        max_value=Decimal("100"),
+        required=False,
+        allow_null=True,
+    )
 
     def validate_service(self, value):
         # Nested serializers only see the root context at validation time → tenant check here.
@@ -41,9 +57,26 @@ class PaymentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Payment
-        fields = ["id", "tenant", "invoice", "invoice_number", "kind", "amount", "method", "status", "provider",
-                  "reference", "receipt_number", "receipt_document", "refund_of", "is_test_mode", "note",
-                  "recorded_by", "paid_at", "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "invoice",
+            "invoice_number",
+            "kind",
+            "amount",
+            "method",
+            "status",
+            "provider",
+            "reference",
+            "receipt_number",
+            "receipt_document",
+            "refund_of",
+            "is_test_mode",
+            "note",
+            "recorded_by",
+            "paid_at",
+            "created_at",
+        ]
         read_only_fields = fields
 
 
@@ -55,17 +88,40 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Invoice
-        fields = ["id", "tenant", "invoice_number", "client", "client_name", "matter", "appointment", "status",
-                  "currency", "subtotal", "discount_total", "tax_total", "total", "amount_paid", "balance_due",
-                  "due_date", "issued_at", "paid_at", "notes", "lines", "payments", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "invoice_number",
+            "client",
+            "client_name",
+            "matter",
+            "appointment",
+            "status",
+            "currency",
+            "subtotal",
+            "discount_total",
+            "tax_total",
+            "total",
+            "amount_paid",
+            "balance_due",
+            "due_date",
+            "issued_at",
+            "paid_at",
+            "notes",
+            "lines",
+            "payments",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = fields
 
 
 class InvoiceWriteSerializer(serializers.Serializer):
     client = serializers.PrimaryKeyRelatedField(queryset=Client.objects.all())
     matter = serializers.PrimaryKeyRelatedField(queryset=LegalMatter.objects.all(), required=False, allow_null=True)
-    appointment = serializers.PrimaryKeyRelatedField(queryset=Appointment.objects.all(), required=False,
-                                                     allow_null=True)
+    appointment = serializers.PrimaryKeyRelatedField(
+        queryset=Appointment.objects.all(), required=False, allow_null=True
+    )
     due_date = serializers.DateField(required=False, allow_null=True)
     currency = serializers.CharField(max_length=3, required=False)
     notes = serializers.CharField(required=False, allow_blank=True, default="")
@@ -86,14 +142,16 @@ class InvoiceLinesUpdateSerializer(serializers.Serializer):
 
 
 class PaySerializer(serializers.Serializer):
-    amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True,
-                                      min_value=Decimal("0.01"))
+    amount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.01")
+    )
     method = serializers.ChoiceField(choices=Payment.Method.choices, default=Payment.Method.CARD_DEMO)
 
 
 class RefundSerializer(serializers.Serializer):
-    amount = serializers.DecimalField(max_digits=12, decimal_places=2, required=False, allow_null=True,
-                                      min_value=Decimal("0.01"))
+    amount = serializers.DecimalField(
+        max_digits=12, decimal_places=2, required=False, allow_null=True, min_value=Decimal("0.01")
+    )
     reason = serializers.CharField()
 
 

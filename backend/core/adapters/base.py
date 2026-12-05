@@ -3,6 +3,7 @@
 Every result produced by a mock adapter carries is_demo=True and must be persisted with is_demo / is_test_mode flags.
 Nothing here confers legal validity.
 """
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 

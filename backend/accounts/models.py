@@ -37,10 +37,11 @@ class Tenant(TimeStampedModel):
     plan = models.CharField(max_length=20, choices=Plan.choices, default=Plan.STANDARD)
     is_active = models.BooleanField(default=True)
     jurisdiction_settings = models.JSONField(
-        default=dict, blank=True,
+        default=dict,
+        blank=True,
         help_text="Jurisdiction-dependent rules: e.g. {'country': 'SO', 'remote_notarization_allowed': false, "
-                  "'esignature_legally_recognised': false, 'journal_retention_years': 10, "
-                  "'identity_check_validity_days': 365, 'currency': 'USD', 'default_tax_rate': 0}",
+        "'esignature_legally_recognised': false, 'journal_retention_years': 10, "
+        "'identity_check_validity_days': 365, 'currency': 'USD', 'default_tax_rate': 0}",
     )
 
     class Meta:
@@ -99,7 +100,11 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     full_name = models.CharField(max_length=200)
     role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="users", default=roles.CLIENT)
     tenant = models.ForeignKey(
-        Tenant, on_delete=models.PROTECT, null=True, blank=True, related_name="users",
+        Tenant,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="users",
         help_text="NULL only for platform administrators (DECISIONS D8).",
     )
     office = models.ForeignKey(Office, on_delete=models.SET_NULL, null=True, blank=True, related_name="staff")

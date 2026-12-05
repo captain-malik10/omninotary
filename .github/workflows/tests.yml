@@ -58,6 +58,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Lint (ruff)
+        run: |
+          pip install ruff==0.8.4
+          ruff check .
+          ruff format --check .
+
       - name: Django checks
         run: |
           python manage.py check
@@ -134,6 +140,8 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          npm run lint
+          npm run typecheck
           npx playwright install --with-deps chromium
       - name: Playwright E2E
         working-directory: frontend

@@ -13,13 +13,22 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         try:
             sent = send_branded_email(
-                options["address"], "Test email", "Email delivery works",
-                ["This is a test message from OmniNotary & Legal Services.",
-                 f"Backend: {settings.EMAIL_BACKEND}"],
-                details={"SMTP host": settings.EMAIL_HOST, "Port": settings.EMAIL_PORT,
-                         "TLS": settings.EMAIL_USE_TLS, "From": settings.DEFAULT_FROM_EMAIL},
-                action_url=frontend_url("/login"), action_label="Open OmniNotary", fail_silently=False,
+                options["address"],
+                "Test email",
+                "Email delivery works",
+                ["This is a test message from OmniNotary & Legal Services.", f"Backend: {settings.EMAIL_BACKEND}"],
+                details={
+                    "SMTP host": settings.EMAIL_HOST,
+                    "Port": settings.EMAIL_PORT,
+                    "TLS": settings.EMAIL_USE_TLS,
+                    "From": settings.DEFAULT_FROM_EMAIL,
+                },
+                action_url=frontend_url("/login"),
+                action_label="Open OmniNotary",
+                fail_silently=False,
             )
         except Exception as exc:  # surface SMTP errors clearly
             raise CommandError(f"Sending failed: {exc}")
-        self.stdout.write(self.style.SUCCESS(f"Sent {sent} email(s) to {options['address']} via {settings.EMAIL_BACKEND}"))
+        self.stdout.write(
+            self.style.SUCCESS(f"Sent {sent} email(s) to {options['address']} via {settings.EMAIL_BACKEND}")
+        )

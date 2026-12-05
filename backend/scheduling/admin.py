@@ -5,7 +5,16 @@ from .models import Appointment, Availability, Service
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
-    list_display = ("name", "category", "tenant", "base_price", "tax_rate", "duration_minutes", "is_public", "is_active")
+    list_display = (
+        "name",
+        "category",
+        "tenant",
+        "base_price",
+        "tax_rate",
+        "duration_minutes",
+        "is_public",
+        "is_active",
+    )
     list_filter = ("tenant", "category", "is_public", "is_active")
     search_fields = ("name",)
 

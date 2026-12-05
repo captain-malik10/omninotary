@@ -37,8 +37,7 @@ class UserAdmin(BaseUserAdmin):
         ("Dates", {"fields": ("last_login",)}),
     )
     add_fieldsets = (
-        (None, {"classes": ("wide",),
-                "fields": ("email", "full_name", "role", "tenant", "password1", "password2")}),
+        (None, {"classes": ("wide",), "fields": ("email", "full_name", "role", "tenant", "password1", "password2")}),
     )
 
 

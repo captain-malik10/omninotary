@@ -12,9 +12,29 @@ class NotarialActSerializer(TenantModelSerializer):
 
     class Meta:
         model = NotarialAct
-        fields = ["id", "tenant", "appointment", "client", "client_name", "service", "notary", "notary_name",
-                  "act_type", "status", "location", "mode", "parties", "evidence", "identity_check", "outcome",
-                  "performed_at", "completed_at", "journal_references", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "tenant",
+            "appointment",
+            "client",
+            "client_name",
+            "service",
+            "notary",
+            "notary_name",
+            "act_type",
+            "status",
+            "location",
+            "mode",
+            "parties",
+            "evidence",
+            "identity_check",
+            "outcome",
+            "performed_at",
+            "completed_at",
+            "journal_references",
+            "created_at",
+            "updated_at",
+        ]
         read_only_fields = ["status", "performed_at", "completed_at"]
         extra_kwargs = {"client": {"required": False}, "notary": {"required": False}}
 
@@ -61,9 +81,24 @@ class NotaryJournalEntrySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = NotaryJournalEntry
-        fields = ["id", "tenant", "act", "act_type", "notary", "reference", "sequence_number", "entry_type",
-                  "supersedes", "supersedes_reference", "snapshot", "correction_reason", "recorded_by",
-                  "recorded_by_name", "recorded_at", "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "act",
+            "act_type",
+            "notary",
+            "reference",
+            "sequence_number",
+            "entry_type",
+            "supersedes",
+            "supersedes_reference",
+            "snapshot",
+            "correction_reason",
+            "recorded_by",
+            "recorded_by_name",
+            "recorded_at",
+            "created_at",
+        ]
         read_only_fields = fields
 
 
@@ -75,9 +110,24 @@ class CorrectionSerializer(serializers.Serializer):
 class SignatureRecordSerializer(TenantModelSerializer):
     class Meta:
         model = SignatureRecord
-        fields = ["id", "tenant", "act", "document", "document_version", "signer_name", "signer_role",
-                  "signer_user", "signature_type", "seal_identifier", "is_demo", "legally_compliant",
-                  "provider_reference", "signed_at", "metadata", "created_at"]
+        fields = [
+            "id",
+            "tenant",
+            "act",
+            "document",
+            "document_version",
+            "signer_name",
+            "signer_role",
+            "signer_user",
+            "signature_type",
+            "seal_identifier",
+            "is_demo",
+            "legally_compliant",
+            "provider_reference",
+            "signed_at",
+            "metadata",
+            "created_at",
+        ]
         read_only_fields = ["is_demo", "legally_compliant", "provider_reference"]
 
     def validate(self, attrs):

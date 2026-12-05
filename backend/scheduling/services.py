@@ -45,8 +45,9 @@ def check_availability(notary, start_at, end_at, office=None):
     ls, le = start_at.astimezone(tz), end_at.astimezone(tz)
     if ls.date() != le.date():
         raise WorkflowError("outside_availability", "Appointments must start and end on the same day.")
-    qs = Availability.objects.filter(notary=notary, weekday=ls.weekday(), start_time__lte=ls.time(),
-                                     end_time__gte=le.time())
+    qs = Availability.objects.filter(
+        notary=notary, weekday=ls.weekday(), start_time__lte=ls.time(), end_time__gte=le.time()
+    )
     if office is not None:
         qs = qs.filter(office=office)
     if not qs.exists():
@@ -58,16 +59,20 @@ def check_availability(notary, start_at, end_at, office=None):
 
 
 def find_conflicts(notary, start_at, end_at, exclude_pk=None):
-    qs = Appointment.objects.filter(notary=notary, status__in=Appointment.BLOCKING_STATUSES,
-                                    start_at__lt=end_at, end_at__gt=start_at)
+    qs = Appointment.objects.filter(
+        notary=notary, status__in=Appointment.BLOCKING_STATUSES, start_at__lt=end_at, end_at__gt=start_at
+    )
     if exclude_pk:
         qs = qs.exclude(pk=exclude_pk)
     return list(qs.values_list("pk", flat=True))
 
 
 def _double_booking(conflicts=None):
-    return WorkflowError("double_booking", "The notary already has a confirmed appointment in this time slot.",
-                         {"conflicting_appointments": conflicts or []})
+    return WorkflowError(
+        "double_booking",
+        "The notary already has a confirmed appointment in this time slot.",
+        {"conflicting_appointments": conflicts or []},
+    )
 
 
 def _validate_notary(notary, tenant):
@@ -77,8 +82,9 @@ def _validate_notary(notary, tenant):
         raise ValidationError({"notary": "Must be an active notary of this firm."})
 
 
-def create_appointment(request, *, tenant, client, service, start_at, mode=Appointment.Mode.IN_PERSON, office=None,
-                       notes="", notary=None):
+def create_appointment(
+    request, *, tenant, client, service, start_at, mode=Appointment.Mode.IN_PERSON, office=None, notes="", notary=None
+):
     if not service.is_active or service.tenant_id != tenant.pk:
         raise ValidationError({"service": "Service is not available."})
     if service.modes and mode not in service.modes:
@@ -91,18 +97,41 @@ def create_appointment(request, *, tenant, client, service, start_at, mode=Appoi
         _validate_notary(notary, tenant)
     user = getattr(request, "user", None)
     appt = Appointment.objects.create(
-        tenant=tenant, client=client, service=service, office=office, notary=notary, mode=mode, start_at=start_at,
-        end_at=start_at + timedelta(minutes=service.duration_minutes), status=S.REQUESTED, fee=service.base_price,
-        notes=notes, requested_by=user if user is not None and user.is_authenticated else None,
+        tenant=tenant,
+        client=client,
+        service=service,
+        office=office,
+        notary=notary,
+        mode=mode,
+        start_at=start_at,
+        end_at=start_at + timedelta(minutes=service.duration_minutes),
+        status=S.REQUESTED,
+        fee=service.base_price,
+        notes=notes,
+        requested_by=user if user is not None and user.is_authenticated else None,
     )
-    log_event(request, "appointment.requested", appt, tenant=tenant,
-              metadata={"service": service.name, "start_at": appt.start_at.isoformat(), "mode": mode})
-    notify_roles(tenant, [roles.FIRM_ADMIN, roles.ASSISTANT], type=Notification.Type.APPOINTMENT,
-                 title=f"New appointment request: {service.name}", body=f"{client} — {appt.start_at:%Y-%m-%d %H:%M}",
-                 link=f"/appointments/{appt.pk}")
-    notify_client(client, type=Notification.Type.APPOINTMENT, title="Appointment request received",
-                  body=f"{service.name} — {timezone.localtime(appt.start_at):%Y-%m-%d %H:%M}",
-                  link="/portal/appointments")
+    log_event(
+        request,
+        "appointment.requested",
+        appt,
+        tenant=tenant,
+        metadata={"service": service.name, "start_at": appt.start_at.isoformat(), "mode": mode},
+    )
+    notify_roles(
+        tenant,
+        [roles.FIRM_ADMIN, roles.ASSISTANT],
+        type=Notification.Type.APPOINTMENT,
+        title=f"New appointment request: {service.name}",
+        body=f"{client} — {appt.start_at:%Y-%m-%d %H:%M}",
+        link=f"/appointments/{appt.pk}",
+    )
+    notify_client(
+        client,
+        type=Notification.Type.APPOINTMENT,
+        title="Appointment request received",
+        body=f"{service.name} — {timezone.localtime(appt.start_at):%Y-%m-%d %H:%M}",
+        link="/portal/appointments",
+    )
     return appt
 
 
@@ -124,14 +153,18 @@ def apply_transition(request, appointment, action, data=None, internal=False):
 
     try:
         with transaction.atomic():
-            appt = (Appointment.objects.select_for_update(of=("self",))
-                    .select_related("tenant", "client", "service", "notary", "office").get(pk=appointment.pk))
+            appt = (
+                Appointment.objects.select_for_update(of=("self",))
+                .select_related("tenant", "client", "service", "notary", "office")
+                .get(pk=appointment.pk)
+            )
             sources, target = TRANSITIONS[action]
             if appt.status not in sources:
-                raise WorkflowError("invalid_transition",
-                                    f"Cannot {action.replace('_', ' ')} an appointment that is {appt.status}.",
-                                    {"current_status": appt.status, "action": action,
-                                     "allowed_from": sorted(sources)})
+                raise WorkflowError(
+                    "invalid_transition",
+                    f"Cannot {action.replace('_', ' ')} an appointment that is {appt.status}.",
+                    {"current_status": appt.status, "action": action, "allowed_from": sorted(sources)},
+                )
             previous = appt.status
 
             if "notary" in data and data["notary"] is not None:
@@ -176,25 +209,42 @@ def apply_transition(request, appointment, action, data=None, internal=False):
                 if "appointment_no_notary_overlap" in str(exc):
                     raise _double_booking()
                 raise
-            log_event(request, f"appointment.{target}", appt,
-                      metadata={"from": previous, "to": target, "reason": appt.status_reason,
-                                "start_at": appt.start_at.isoformat(), "notary": appt.notary_id})
+            log_event(
+                request,
+                f"appointment.{target}",
+                appt,
+                metadata={
+                    "from": previous,
+                    "to": target,
+                    "reason": appt.status_reason,
+                    "start_at": appt.start_at.isoformat(),
+                    "notary": appt.notary_id,
+                },
+            )
     except IntegrityError as exc:  # pragma: no cover - race fallback
         if "appointment_no_notary_overlap" in str(exc):
             raise _double_booking()
         raise
 
     when = timezone.localtime(appt.start_at).strftime("%Y-%m-%d %H:%M")
-    notify_client(appt.client, type=Notification.Type.APPOINTMENT,
-                  title=f"Appointment {appt.get_status_display().lower()}",
-                  body=f"{appt.service.name} — {when}" + (f". Reason: {appt.status_reason}" if appt.status_reason else ""),
-                  link="/portal/appointments")
+    notify_client(
+        appt.client,
+        type=Notification.Type.APPOINTMENT,
+        title=f"Appointment {appt.get_status_display().lower()}",
+        body=f"{appt.service.name} — {when}" + (f". Reason: {appt.status_reason}" if appt.status_reason else ""),
+        link="/portal/appointments",
+    )
     if action in EMAIL_ACTIONS and appt.client.email:
         _email_client(appt, action)
     if appt.notary_id and action in ("confirm", "reschedule", "cancel"):
-        notify(appt.notary, tenant=appt.tenant, type=Notification.Type.APPOINTMENT,
-               title=f"Appointment {appt.get_status_display().lower()}: {appt.client}", body=when,
-               link=f"/appointments/{appt.pk}")
+        notify(
+            appt.notary,
+            tenant=appt.tenant,
+            type=Notification.Type.APPOINTMENT,
+            title=f"Appointment {appt.get_status_display().lower()}: {appt.client}",
+            body=when,
+            link=f"/appointments/{appt.pk}",
+        )
     return appt
 
 
@@ -206,21 +256,36 @@ def _email_client(appt, action):
     from core.emails import frontend_url, send_branded_email
 
     when = timezone.localtime(appt.start_at).strftime("%A %d %B %Y, %H:%M")
-    heading = {"confirm": "Your appointment is confirmed", "reschedule": "Your appointment was rescheduled",
-               "cancel": "Your appointment was cancelled", "reject": "Your appointment request was declined",
-               "return_for_evidence": "More documents are needed"}[action]
+    heading = {
+        "confirm": "Your appointment is confirmed",
+        "reschedule": "Your appointment was rescheduled",
+        "cancel": "Your appointment was cancelled",
+        "reject": "Your appointment request was declined",
+        "return_for_evidence": "More documents are needed",
+    }[action]
     paragraphs = [f"Hello {appt.client.full_name},"]
     if action in ("confirm", "reschedule"):
         paragraphs.append("Please bring the documents listed below and arrive 10 minutes early.")
     if appt.status_reason:
         paragraphs.append(f"Note from the office: {appt.status_reason}")
-    details = {"Service": appt.service.name, "When": when, "Office": appt.office.name if appt.office_id else "—",
-               "Notary": appt.notary.full_name if appt.notary_id else "to be assigned",
-               "Fee": f"{appt.fee} USD" if appt.fee is not None else "—"}
+    details = {
+        "Service": appt.service.name,
+        "When": when,
+        "Office": appt.office.name if appt.office_id else "—",
+        "Notary": appt.notary.full_name if appt.notary_id else "to be assigned",
+        "Fee": f"{appt.fee} USD" if appt.fee is not None else "—",
+    }
     if appt.service.required_documents:
         details["Bring"] = ", ".join(d.replace("_", " ") for d in appt.service.required_documents)
-    send_branded_email(appt.client.email, heading, heading, paragraphs, details=details,
-                       action_url=frontend_url("/portal/bookings"), action_label="View in client portal")
+    send_branded_email(
+        appt.client.email,
+        heading,
+        heading,
+        paragraphs,
+        details=details,
+        action_url=frontend_url("/portal/bookings"),
+        action_label="View in client portal",
+    )
 
 
 def free_slots(notary, date, duration_minutes, office=None, step_minutes=30):

@@ -14,8 +14,13 @@ from .models import Message, Notification
 from .serializers import MessageSerializer, NotificationSerializer
 
 
-class MessageViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mixins.ListModelMixin,
-                     mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class MessageViewSet(
+    TenantScopedViewSetMixin,
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
     """Staff side of secure messaging (clients use /api/portal/messages). is_internal = staff-only note."""
 
     queryset = Message.objects.select_related("sender", "client")
@@ -28,10 +33,17 @@ class MessageViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mixins.L
         s = self.get_serializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
-        msg = services.post_message(request, tenant=self.get_request_tenant(), client=d["client"],
-                                    sender=request.user, body=d["body"], matter=d.get("matter"),
-                                    appointment=d.get("appointment"), is_internal=d.get("is_internal", False),
-                                    attachment=d.get("attachment"))
+        msg = services.post_message(
+            request,
+            tenant=self.get_request_tenant(),
+            client=d["client"],
+            sender=request.user,
+            body=d["body"],
+            matter=d.get("matter"),
+            appointment=d.get("appointment"),
+            is_internal=d.get("is_internal", False),
+            attachment=d.get("attachment"),
+        )
         return Response(self.get_serializer(msg).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=None, responses={200: MessageSerializer})

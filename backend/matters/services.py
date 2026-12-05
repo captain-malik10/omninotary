@@ -20,8 +20,9 @@ M = LegalMatter.Status
 def create_matter(request, *, tenant, **fields):
     fields.pop("tenant", None)
     team = fields.pop("team", None)
-    matter = LegalMatter.objects.create(tenant=tenant, matter_number=ReferenceSequence.next_reference(tenant, "MAT"),
-                                        status=M.INTAKE, **fields)
+    matter = LegalMatter.objects.create(
+        tenant=tenant, matter_number=ReferenceSequence.next_reference(tenant, "MAT"), status=M.INTAKE, **fields
+    )
     if team:
         matter.team.set(team)
     log_event(request, "matter.created", matter, metadata={"matter_number": matter.matter_number})
@@ -49,14 +50,30 @@ def search_conflicts(tenant, terms, matter=None):
         if matter is not None:
             cq = cq.exclude(pk=matter.client_id)
         for c in cq[:50]:
-            results.append({"type": "client", "id": c.pk, "name": c.display_name, "matched_term": term,
-                            "matters": list(c.matters.values_list("matter_number", flat=True)[:10])})
+            results.append(
+                {
+                    "type": "client",
+                    "id": c.pk,
+                    "name": c.display_name,
+                    "matched_term": term,
+                    "matters": list(c.matters.values_list("matter_number", flat=True)[:10]),
+                }
+            )
         pq = MatterParty.objects.filter(tenant=tenant).filter(Q(name__icontains=term) | Q(organization__icontains=term))
         if matter is not None:
             pq = pq.exclude(matter=matter)
         for p in pq.select_related("matter")[:50]:
-            results.append({"type": "matter_party", "id": p.pk, "name": p.name, "organization": p.organization,
-                            "role": p.role, "matter_number": p.matter.matter_number, "matched_term": term})
+            results.append(
+                {
+                    "type": "matter_party",
+                    "id": p.pk,
+                    "name": p.name,
+                    "organization": p.organization,
+                    "role": p.role,
+                    "matter_number": p.matter.matter_number,
+                    "matched_term": term,
+                }
+            )
     # de-duplicate (same object matched by several terms)
     seen, unique = set(), []
     for r in results:
@@ -74,14 +91,22 @@ def run_conflict_check(request, *, tenant, matter=None, extra_terms=None):
         raise ValidationError({"search_terms": "Provide at least one name or organisation (3+ characters)."})
     results = search_conflicts(tenant, terms, matter)
     check = ConflictCheck.objects.create(
-        tenant=tenant, matter=matter, search_terms=terms, results=results, checked_by=request.user,
+        tenant=tenant,
+        matter=matter,
+        search_terms=terms,
+        results=results,
+        checked_by=request.user,
         status=ConflictCheck.Status.POTENTIAL_CONFLICT if results else ConflictCheck.Status.CLEAR,
     )
     if matter is not None and matter.status == M.INTAKE:
         matter.status = M.CONFLICT_CHECK
         matter.save(update_fields=["status", "updated_at"])
-    log_event(request, "conflict_check.run", check, metadata={"status": check.status, "hits": len(results),
-                                                              "matter": getattr(matter, "pk", None)})
+    log_event(
+        request,
+        "conflict_check.run",
+        check,
+        metadata={"status": check.status, "hits": len(results), "matter": getattr(matter, "pk", None)},
+    )
     return check
 
 
@@ -110,8 +135,14 @@ def assign_lawyer(request, matter, lawyer):
     matter.save(update_fields=["responsible_lawyer", "updated_at"])
     matter.team.add(lawyer)
     log_event(request, "matter.lawyer_assigned", matter, metadata={"from": previous, "to": lawyer.pk})
-    notify(lawyer, tenant=matter.tenant, type=Notification.Type.MATTER,
-           title=f"Assigned to {matter.matter_number}", body=matter.title, link=f"/matters/{matter.pk}")
+    notify(
+        lawyer,
+        tenant=matter.tenant,
+        type=Notification.Type.MATTER,
+        title=f"Assigned to {matter.matter_number}",
+        body=matter.title,
+        link=f"/matters/{matter.pk}",
+    )
     return matter
 
 
@@ -125,8 +156,13 @@ def open_matter(request, matter):
     if latest is None:
         blockers.append({"code": "conflict_check_missing", "message": "Run a conflict check first."})
     elif latest.status == ConflictCheck.Status.POTENTIAL_CONFLICT:
-        blockers.append({"code": "conflict_unresolved", "message": "The latest conflict check has unresolved hits.",
-                         "conflict_check": latest.pk})
+        blockers.append(
+            {
+                "code": "conflict_unresolved",
+                "message": "The latest conflict check has unresolved hits.",
+                "conflict_check": latest.pk,
+            }
+        )
     if not matter.responsible_lawyer_id:
         blockers.append({"code": "lawyer_missing", "message": "Assign a responsible lawyer first."})
     if blockers:
@@ -135,8 +171,13 @@ def open_matter(request, matter):
     matter.opened_at = timezone.now()
     matter.save(update_fields=["status", "opened_at", "updated_at"])
     log_event(request, "matter.opened", matter)
-    notify_client(matter.client, type=Notification.Type.MATTER, title=f"Matter opened: {matter.matter_number}",
-                  body=matter.title, link="/portal/matters")
+    notify_client(
+        matter.client,
+        type=Notification.Type.MATTER,
+        title=f"Matter opened: {matter.matter_number}",
+        body=matter.title,
+        link="/portal/matters",
+    )
     return matter
 
 
@@ -158,12 +199,18 @@ def close_matter(request, matter, closure_notes=""):
     blockers = []
     open_tasks = list(matter.tasks.exclude(status=MatterTask.Status.DONE).values("id", "title", "status"))
     if open_tasks:
-        blockers.append({"code": "open_tasks", "message": f"{len(open_tasks)} task(s) are not done.",
-                         "tasks": open_tasks})
+        blockers.append(
+            {"code": "open_tasks", "message": f"{len(open_tasks)} task(s) are not done.", "tasks": open_tasks}
+        )
     pending = list(matter.approvals.exclude(status=Approval.Status.APPROVED).values("id", "title", "status"))
     if pending:
-        blockers.append({"code": "approvals_not_approved", "message": f"{len(pending)} approval(s) are not approved.",
-                         "approvals": pending})
+        blockers.append(
+            {
+                "code": "approvals_not_approved",
+                "message": f"{len(pending)} approval(s) are not approved.",
+                "approvals": pending,
+            }
+        )
     if blockers:
         raise WorkflowError("matter_close_blocked", "The matter cannot be closed.", {"missing": blockers})
     matter.status = M.CLOSED
@@ -171,8 +218,12 @@ def close_matter(request, matter, closure_notes=""):
     matter.closure_notes = closure_notes
     matter.save(update_fields=["status", "closed_at", "closure_notes", "updated_at"])
     log_event(request, "matter.closed", matter)
-    notify_client(matter.client, type=Notification.Type.MATTER, title=f"Matter closed: {matter.matter_number}",
-                  link="/portal/matters")
+    notify_client(
+        matter.client,
+        type=Notification.Type.MATTER,
+        title=f"Matter closed: {matter.matter_number}",
+        link="/portal/matters",
+    )
     return matter
 
 
@@ -208,11 +259,17 @@ def transition_task(request, task, target):
     ensure_can_edit_task(user, task)
     task = MatterTask.objects.select_for_update().get(pk=task.pk)
     if target not in TASK_FLOW.get(task.status, set()):
-        raise WorkflowError("invalid_transition", f"Task cannot move from {task.status} to {target}.",
-                            {"current_status": task.status, "allowed": sorted(TASK_FLOW.get(task.status, set()))})
+        raise WorkflowError(
+            "invalid_transition",
+            f"Task cannot move from {task.status} to {target}.",
+            {"current_status": task.status, "allowed": sorted(TASK_FLOW.get(task.status, set()))},
+        )
     if target == T.DONE and task.requires_review:
-        raise WorkflowError("review_required", "This task requires review: submit it for review; the reviewer "
-                                               "marks it done by approving.", {"reviewer": task.reviewer_id})
+        raise WorkflowError(
+            "review_required",
+            "This task requires review: submit it for review; the reviewer " "marks it done by approving.",
+            {"reviewer": task.reviewer_id},
+        )
     if target == T.IN_REVIEW and not task.requires_review:
         raise WorkflowError("review_not_required", "This task does not require review; mark it done directly.")
     if target == T.IN_REVIEW and not task.reviewer_id:
@@ -223,8 +280,13 @@ def transition_task(request, task, target):
     task.save()
     log_event(request, f"task.{target}", task, metadata={"from": previous})
     if target == T.IN_REVIEW:
-        notify(task.reviewer, tenant=task.tenant, type=Notification.Type.TASK, title=f"Review requested: {task.title}",
-               link=f"/matters/{task.matter_id}")
+        notify(
+            task.reviewer,
+            tenant=task.tenant,
+            type=Notification.Type.TASK,
+            title=f"Review requested: {task.title}",
+            link=f"/matters/{task.matter_id}",
+        )
     return task
 
 
@@ -252,8 +314,14 @@ def review_task(request, task, decision, comment=""):
         TaskComment.objects.create(tenant=task.tenant, task=task, author=user, body=f"[review {decision}] {comment}")
     log_event(request, f"task.review_{decision}d", task, metadata={"comment": comment})
     if task.assignee_id:
-        notify(task.assignee, tenant=task.tenant, type=Notification.Type.TASK,
-               title=f"Task review {decision}d: {task.title}", body=comment, link=f"/matters/{task.matter_id}")
+        notify(
+            task.assignee,
+            tenant=task.tenant,
+            type=Notification.Type.TASK,
+            title=f"Task review {decision}d: {task.title}",
+            body=comment,
+            link=f"/matters/{task.matter_id}",
+        )
     return task
 
 
@@ -285,6 +353,11 @@ def decide_approval(request, approval, decision, comment=""):
             tpl.save(update_fields=["status", "updated_at"])
             log_event(request, f"template.{tpl.status}", tpl, metadata={"approval": approval.pk})
     log_event(request, f"approval.{approval.status}", approval, metadata={"comment": comment})
-    notify(approval.requested_by, tenant=approval.tenant, type=Notification.Type.APPROVAL,
-           title=f"Approval {approval.status}: {approval.title or approval.pk}", body=comment)
+    notify(
+        approval.requested_by,
+        tenant=approval.tenant,
+        type=Notification.Type.APPROVAL,
+        title=f"Approval {approval.status}: {approval.title or approval.pk}",
+        body=comment,
+    )
     return approval

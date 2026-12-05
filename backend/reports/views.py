@@ -33,9 +33,11 @@ def _params(request):
     return tenant_id, d.get("date_from"), d.get("date_to")
 
 
-PARAMS = [OpenApiParameter("date_from", str, description="YYYY-MM-DD"),
-          OpenApiParameter("date_to", str, description="YYYY-MM-DD"),
-          OpenApiParameter("tenant", int, description="platform_admin only")]
+PARAMS = [
+    OpenApiParameter("date_from", str, description="YYYY-MM-DD"),
+    OpenApiParameter("date_to", str, description="YYYY-MM-DD"),
+    OpenApiParameter("tenant", int, description="platform_admin only"),
+]
 
 
 class OverviewView(APIView):
@@ -44,11 +46,14 @@ class OverviewView(APIView):
 
     permission_classes = [IsStaff]
 
-    @extend_schema(summary="Dashboard overview (PDF §6 GET /api/reports/overview)", parameters=PARAMS, responses={200: dict})
+    @extend_schema(
+        summary="Dashboard overview (PDF §6 GET /api/reports/overview)", parameters=PARAMS, responses={200: dict}
+    )
     def get(self, request):
         tenant_id, date_from, date_to = _params(request)
-        return Response(services.overview(tenant_id, date_from, date_to,
-                                         include_revenue=services.can_see_revenue(request.user)))
+        return Response(
+            services.overview(tenant_id, date_from, date_to, include_revenue=services.can_see_revenue(request.user))
+        )
 
 
 class ExportView(APIView):
@@ -59,8 +64,7 @@ class ExportView(APIView):
     @extend_schema(parameters=PARAMS, responses={(200, "text/csv"): str})
     def get(self, request):
         tenant_id, date_from, date_to = _params(request)
-        data = services.overview(tenant_id, date_from, date_to,
-                                 include_revenue=services.can_see_revenue(request.user))
+        data = services.overview(tenant_id, date_from, date_to, include_revenue=services.can_see_revenue(request.user))
         response = HttpResponse(content_type="text/csv")
         response["Content-Disposition"] = f'attachment; filename="operational-report-{timezone.now():%Y%m%d}.csv"'
         writer = csv.writer(response)

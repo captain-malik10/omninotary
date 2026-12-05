@@ -145,13 +145,13 @@ function Overview({ m }: { m: Row }) {
   const [closing, setClosing] = useState(false);
   const [lawyer, setLawyer] = useState(String(m.responsible_lawyer ?? ""));
   const onErr = { onError: (e: ApiError) => { if (e.status === 409) setBlocked(e); } };
-  const act = (path: string, body?: unknown, success?: string) => useAction(() => post(`/matters/${m.id}/${path}`, body), {
+  const useMatterAction = (path: string, body?: unknown, success?: string) => useAction(() => post(`/matters/${m.id}/${path}`, body), {
     success, onSuccess: () => setBlocked(null),
   });
-  const conflict = act("conflict-check", {}, "Conflict check completed");
-  const open = act("open", undefined, "Matter opened");
-  const review = act("submit-review", undefined, "Matter submitted for review");
-  const archive = act("archive", undefined, "Matter archived");
+  const conflict = useMatterAction("conflict-check", {}, "Conflict check completed");
+  const open = useMatterAction("open", undefined, "Matter opened");
+  const review = useMatterAction("submit-review", undefined, "Matter submitted for review");
+  const archive = useMatterAction("archive", undefined, "Matter archived");
   const assign = useAction(() => post(`/matters/${m.id}/assign-lawyer`, { lawyer: Number(lawyer) }), { success: "Responsible lawyer assigned" });
   const close = useAction((notes: string) => post(`/matters/${m.id}/close`, { closure_notes: notes }), {
     success: "Matter closed", onSuccess: () => { setClosing(false); setBlocked(null); },

@@ -1,4 +1,5 @@
 """Django settings for OmniNotary & Legal Services (config driven by django-environ)."""
+
 from datetime import timedelta
 from pathlib import Path
 
@@ -115,8 +116,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)
 UPLOAD_ALLOWED_MIME_TYPES = env.list(
     "UPLOAD_ALLOWED_MIME_TYPES",
-    default=["application/pdf", "image/png", "image/jpeg",
-             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    default=[
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ],
 )
 SIGNED_URL_MAX_AGE = env.int("SIGNED_URL_MAX_AGE", default=300)  # 5 minutes
 DATA_UPLOAD_MAX_MEMORY_SIZE = UPLOAD_MAX_BYTES + 1024 * 1024
@@ -159,7 +164,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "OmniNotary & Legal Services API",
     "DESCRIPTION": "Multi-tenant notary and legal services platform (assessment build â€” demo integrations, "
-                   "no legal validity claimed).",
+    "no legal validity claimed).",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -191,7 +196,10 @@ SPECTACULAR_SETTINGS = {
         {"name": "auth", "description": "Login (JWT), refresh, logout, registration, invitations, password reset."},
         {"name": "clients", "description": "Client intake & profiles (PDF Â§6 GET/POST /api/clients)."},
         {"name": "identity-checks", "description": "Identity verification workflow and review."},
-        {"name": "appointments", "description": "Booking, transitions (confirm/reschedule/cancel/reject/return), slots."},
+        {
+            "name": "appointments",
+            "description": "Booking, transitions (confirm/reschedule/cancel/reject/return), slots.",
+        },
         {"name": "notarial-acts", "description": "Notarial acts and completion guard."},
         {"name": "journal-entries", "description": "Append-only notary journal."},
         {"name": "matters", "description": "Legal matters, conflict checks, tasks."},

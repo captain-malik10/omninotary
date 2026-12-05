@@ -27,8 +27,9 @@ class LegalMatter(TenantOwnedModel):
     title = models.CharField(max_length=255)
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     client = models.ForeignKey("clients.Client", on_delete=models.PROTECT, related_name="matters")
-    responsible_lawyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True,
-                                           blank=True, related_name="responsible_matters")
+    responsible_lawyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="responsible_matters"
+    )
     team = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="team_matters")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.INTAKE, db_index=True)
     description = models.TextField(blank=True)
@@ -79,16 +80,19 @@ class ConflictCheck(TenantOwnedModel):
         POTENTIAL_CONFLICT = "potential_conflict", "Potential conflict"
         RESOLVED = "resolved", "Resolved"
 
-    matter = models.ForeignKey(LegalMatter, on_delete=models.CASCADE, null=True, blank=True,
-                               related_name="conflict_checks")
+    matter = models.ForeignKey(
+        LegalMatter, on_delete=models.CASCADE, null=True, blank=True, related_name="conflict_checks"
+    )
     search_terms = models.JSONField(default=list, help_text="Names / organisations searched.")
     results = models.JSONField(default=list, blank=True, help_text="Matches found (clients, parties, matters).")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.CLEAR)
     resolution_notes = models.TextField(blank=True)
-    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name="+")
-    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                    related_name="+")
+    checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     resolved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -114,8 +118,9 @@ class MatterTask(TenantOwnedModel):
     matter = models.ForeignKey(LegalMatter, on_delete=models.CASCADE, related_name="tasks")
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
-    assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                 related_name="assigned_tasks")
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="assigned_tasks"
+    )
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
     priority_rank = models.PositiveSmallIntegerField(
         default=2, editable=False, db_index=True, help_text="urgent=4 > high=3 > medium=2 > low=1 (derived)."
@@ -124,12 +129,14 @@ class MatterTask(TenantOwnedModel):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TODO, db_index=True)
     is_restricted = models.BooleanField(default=False, help_text="Assistants may not update restricted tasks.")
     requires_review = models.BooleanField(default=False)
-    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                 related_name="review_tasks")
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="review_tasks"
+    )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name="+")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     PRIORITY_RANK = {"low": 1, "medium": 2, "high": 3, "urgent": 4}
 
@@ -180,8 +187,9 @@ class Deadline(TenantOwnedModel):
     remind_days_before = models.PositiveSmallIntegerField(default=3)
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
-    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
-                                    related_name="deadlines")
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="deadlines"
+    )
 
     class Meta:
         ordering = ["due_at"]
@@ -198,14 +206,17 @@ class Approval(TenantOwnedModel):
         REJECTED = "rejected", "Rejected"
 
     matter = models.ForeignKey(LegalMatter, on_delete=models.CASCADE, null=True, blank=True, related_name="approvals")
-    document = models.ForeignKey("documents.Document", on_delete=models.CASCADE, null=True, blank=True,
-                                 related_name="approvals")
-    template = models.ForeignKey("documents.Template", on_delete=models.CASCADE, null=True, blank=True,
-                                 related_name="approvals")
+    document = models.ForeignKey(
+        "documents.Document", on_delete=models.CASCADE, null=True, blank=True, related_name="approvals"
+    )
+    template = models.ForeignKey(
+        "documents.Template", on_delete=models.CASCADE, null=True, blank=True, related_name="approvals"
+    )
     title = models.CharField(max_length=255, blank=True)
     requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    approver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
-                                 related_name="approvals_to_decide")
+    approver = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="approvals_to_decide"
+    )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     comment = models.TextField(blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
@@ -214,8 +225,9 @@ class Approval(TenantOwnedModel):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=(models.Q(matter__isnull=False) | models.Q(document__isnull=False)
-                           | models.Q(template__isnull=False)),
+                condition=(
+                    models.Q(matter__isnull=False) | models.Q(document__isnull=False) | models.Q(template__isnull=False)
+                ),
                 name="approval_requires_subject",
             ),
         ]

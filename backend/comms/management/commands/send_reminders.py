@@ -8,6 +8,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         counts = send_reminders()
-        self.stdout.write(self.style.SUCCESS(
-            f"Reminders sent: {counts['appointments']} appointment(s), {counts['deadlines']} deadline(s) [DEMO SMS]"
-        ))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Reminders sent: {counts['appointments']} appointment(s), {counts['deadlines']} deadline(s) [DEMO SMS]"
+            )
+        )

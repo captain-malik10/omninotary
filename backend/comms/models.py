@@ -9,15 +9,18 @@ class Message(TenantOwnedModel):
     is_internal=True → staff-only note, never shown to the client."""
 
     client = models.ForeignKey("clients.Client", on_delete=models.CASCADE, related_name="messages")
-    matter = models.ForeignKey("matters.LegalMatter", on_delete=models.CASCADE, null=True, blank=True,
-                               related_name="messages")
-    appointment = models.ForeignKey("scheduling.Appointment", on_delete=models.CASCADE, null=True, blank=True,
-                                    related_name="messages")
+    matter = models.ForeignKey(
+        "matters.LegalMatter", on_delete=models.CASCADE, null=True, blank=True, related_name="messages"
+    )
+    appointment = models.ForeignKey(
+        "scheduling.Appointment", on_delete=models.CASCADE, null=True, blank=True, related_name="messages"
+    )
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="sent_messages")
     body = models.TextField()
     is_internal = models.BooleanField(default=False)
-    attachment = models.ForeignKey("documents.Document", on_delete=models.SET_NULL, null=True, blank=True,
-                                   related_name="+")
+    attachment = models.ForeignKey(
+        "documents.Document", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

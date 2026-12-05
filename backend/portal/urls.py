@@ -1,7 +1,7 @@
 from django.urls import re_path
-from core.routers import OptionalSlashRouter
 
 from comms.views import NotificationViewSet
+from core.routers import OptionalSlashRouter
 
 from . import views
 
