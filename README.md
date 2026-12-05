@@ -30,7 +30,7 @@ flowchart LR
 | API | Python 3.13, Django 5.2 LTS, Django REST Framework, simplejwt (+ blacklist), drf-spectacular, django-filter, django-cors-headers, django-environ |
 | Database | PostgreSQL 16/18 (ArrayField, GIN index, `btree_gist` exclusion constraint, PL/pgSQL triggers) |
 | Documents | ReportLab (watermarked PDFs), sha256-hashed immutable versions |
-| Tests / CI | pytest + pytest-django on real PostgreSQL (46), Playwright E2E in Chromium (8), GitHub Actions |
+| Tests / CI | pytest + pytest-django on real PostgreSQL (53, 89% coverage), Playwright E2E + axe in Chromium (10), ruff, ESLint, GitHub Actions |
 | Deployment | Ubuntu 24.04, Nginx, Gunicorn (systemd), Let's Encrypt (certbot), DuckDNS |
 
 Repository layout: `backend/` (Django), `frontend/` (React, upcoming), `deploy/` (nginx, gunicorn, systemd, scripts),
@@ -66,7 +66,7 @@ Acceptance scenarios A1–A8 from §9 are automated tests (`backend/tests/test_s
 - **Business rules:** blocked actions return 409 with **every** missing item. For example, completing an act needs a verified, unexpired identity, the assigned notary and every required document.
 - **Database guarantees:** an exclusion constraint prevents double-booking, and a trigger makes the notary journal append-only.
 - **Files:** uploads are checked against the real content, media is never public, and download links expire after 5 minutes and re-check permissions.
-- **Platform:** JWT with refresh rotation and blacklist, throttling (stricter on login and public forms), a structured error format `{"error": {"code", "message", "details"}}`, secure cookies and HSTS in production, CSP and security headers in Nginx, and an audit event for every state change.
+- **Platform:** JWT with refresh-token rotation and blacklist (a rotated token cannot be reused; the SPA refreshes single-flight and keeps the short-lived access token across reloads), throttling (stricter on login and public forms), a structured error format `{"error": {"code", "message", "details"}}`, secure cookies and HSTS in production, CSP and security headers in Nginx, and an audit event for every state change.
 
 ## Run locally (Windows / PowerShell)
 ```powershell
@@ -120,7 +120,7 @@ cd backend
 - **Query budgets:** `tests/test_performance.py` asserts the 6 main list endpoints use a constant number of SQL queries (no N+1).
 - **Coverage:** scenarios A1–A8, authentication and error format, tenant isolation, role permissions, upload limits, journal immutability at database level, the exclusion constraint, signed-URL expiry, reminders, the public endpoints, revenue visibility, demo seed/reset and email (locmem backend).
 
-**End-to-end** (Playwright, Chromium; `frontend/e2e/`, 8 tests):
+**End-to-end** (Playwright, Chromium; `frontend/e2e/`, 10 tests):
 ```powershell
 cd frontend
 npx playwright install chromium   # once
@@ -134,12 +134,23 @@ npm run test:e2e                  # starts (or reuses) Django on :8000 and Vite 
   - a cross-user update (the assistant confirms, the client portal shows it confirmed);
   - tenant isolation, including the not-found page for another firm's matter;
   - a portal payment in test mode with the signed receipt PDF;
-  - no horizontal overflow at 390px and 768px.
+  - no horizontal overflow at 390px and 768px;
+  - reloads (including during boot) keep the user signed in with refresh rotation on;
+  - **accessibility:** axe-core (WCAG 2.1 A/AA) on login, public directory, dashboard, notary and lawyer workbenches and client portal: 0 serious/critical violations.
 - Screenshots go to [docs/screenshots/e2e/](docs/screenshots/e2e/).
 - **Reusing your own servers:** start Django with `THROTTLE_LOGIN=1000/min`, because the suite signs in many times.
 - **Other ports or another database:** set `E2E_API_PORT` / `E2E_WEB_PORT` and `ENV_FILE`.
 
 **CI:** [.github/workflows/tests.yml](.github/workflows/tests.yml) runs the backend suite on every push against PostgreSQL 16. It also has an `e2e` job (full stack plus Chromium), currently non-blocking until it has run green on GitHub.
+
+## Code quality
+- **Backend:** `ruff check .` and `ruff format --check .` (config in `backend/pyproject.toml`). Coverage is measured with `pytest --cov`.
+- **Frontend:**
+  - `npm run lint` runs ESLint (typescript-eslint and react-hooks) with zero warnings allowed; `npm run typecheck` runs strict TypeScript.
+  - Each screen is loaded on demand (route-level code splitting), so the main bundle is **376 kB** (≈120 kB gzip), down from 1,032 kB.
+  - A global error boundary shows a branded "Something went wrong" page with a retry button.
+- **API schema:** `manage.py spectacular --validate` reports 0 errors and 0 warnings.
+- **CI:** all of the above runs in `.github/workflows/tests.yml`.
 
 ## Live updates
 - **No websockets.** TanStack Query refetches on window focus and polls every **20 s** for appointments, the calendar, the notary and lawyer workbenches, ID checks, the dashboard, notifications and the client portal. Polling pauses while the browser tab is hidden.
@@ -180,9 +191,8 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **Incomplete / honest status:**
   - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`).
   - **No demo video** is included.
-  - **Browser tests are a focused smoke suite** (8 Playwright tests for the key journeys and responsive layout), not exhaustive UI coverage. The CI `e2e` job is non-blocking until it has run green on GitHub.
+  - **Browser tests are a focused suite** (10 Playwright tests: key journeys, session, responsive layout, accessibility), not exhaustive UI coverage. The CI `e2e` job is non-blocking until it has run green on GitHub.
   - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and live updates use 20 s polling, not push.
-  - **Bundle:** a single ~1 MB JS bundle (≈290 KB gzip). Route-level code splitting was not done.
 - **Demo data** is fully synthetic. No real people, national IDs or legal documents are included.
 
 ## Screenshots

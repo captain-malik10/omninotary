@@ -1,7 +1,7 @@
 # Requirements traceability (source: docs/assignment.pdf)
 
 Status legend: `todo` · `models` · `api` (endpoint done) · `api+tested` (endpoint + automated test on PostgreSQL) · `ui` · `done`.
-Updated 2026-12-05 (improvements): 46 backend tests + 8 Playwright E2E tests passing; live updates (20 s polling + focus refetch); branded SMTP-ready emails. Remaining: live VPS deployment and demo recording (owner).
+Updated 2026-12-05 (quality pass): 53 backend tests (89% coverage) + 10 Playwright E2E incl. axe accessibility; refresh-token rotation on; N+1 removed with query budgets; OpenAPI 0 warnings; ruff + ESLint clean. Remaining: live VPS deployment and demo recording (owner). Senior review: docs/REVIEW_NEXT_STEPS.md.
 Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = frontend + deployment.
 
 ## §2 Actors and permissions
@@ -112,7 +112,7 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | ID | PDF section | Requirement | Backend | Frontend | Test | Status |
 |----|-------------|-------------|---------|----------|------|--------|
 | SEC-1 | §7 | Tenant isolation in every query | TenantScopedViewSetMixin | — | test_tenant_isolation | api+tested |
-| SEC-2 | §7 | Django permission classes, object-level access | core.permissions | route guards | test_permissions | api+tested |
+| SEC-2 | §7 | Django permission classes, object-level access | core.permissions | route guards | test_permissions | api+tested (object-level 404; note: sensitive-matter restriction covers documents only — see REVIEW) |
 | SEC-3 | §7 | Secure password storage | Django PBKDF2/Argon2 hashers, validators | — | test_auth | api+tested |
 | SEC-4 | §7 | CSRF/CORS configuration | corsheaders from env, CSRF_TRUSTED_ORIGINS | — | — | api+tested |
 | SEC-5 | §7 | Upload file-type and size limits | settings UPLOAD_* + validators | upload widget | test_documents | api+tested |
@@ -148,7 +148,7 @@ Parts: P1 = foundation + models, P2 = business APIs + seed + tests, P3 = fronten
 | SUB-1 | §10 | Repo with separate frontend/backend folders + meaningful commits | backend/, frontend/, git | — | — | done (history clean, PDF purged) |
 | SUB-2 | §10 | README: architecture, setup, demo credentials, run commands, deployment | README.md | — | — | done (README.md) |
 | SUB-3 | §10 | PostgreSQL schema/migrations + realistic synthetic seed | migrations, seed_demo | — | — | done (migrations + seed_demo) |
-| SUB-4 | §10 | OpenAPI/Swagger or Postman collection with auth examples | drf-spectacular /api/docs/ | — | — | done (Swagger /api/docs/, docs/openapi.yaml, docs/postman_collection.json) |
+| SUB-4 | §10 | OpenAPI/Swagger or Postman collection with auth examples | drf-spectacular /api/docs/ | — | — | done (Swagger /api/docs/ 0 warnings, docs/openapi.yaml, docs/postman_collection.json) |
 | SUB-5 | §10 | UI screenshots / clickable prototype + 5-10 min demo recording | — | screenshots | — | screenshots done (docs/screenshots/e2e, captured by Playwright); demo recording todo (owner) |
-| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | done (46 backend tests + 8 Playwright E2E + GitHub Actions) |
+| SUB-6 | §10 | Automated tests: authorization, workflows, ≥4 critical API paths | pytest | — | all | done (53 backend tests, 89% coverage, 10 Playwright E2E incl. axe, query budgets, CI) |
 | SUB-7 | §10 | Nginx config, environment template, evidence of running deployment | deploy/ | — | — | files done; running deployment evidence todo (owner) |
