@@ -33,7 +33,7 @@ export function Modal({ open, onClose, title, children, footer, drawer = false, 
         tabIndex={-1}
         className={cx(
           "relative z-10 flex max-h-full flex-col bg-white shadow-xl",
-          drawer ? "ml-auto h-full w-full max-w-xl" : cx("m-auto w-full rounded-xl", wide ? "max-w-3xl" : "max-w-lg"),
+          drawer ? "ml-auto h-full w-full max-w-xl" : cx("m-auto mx-2 w-full rounded-xl sm:mx-auto max-h-[92vh]", wide ? "max-w-3xl" : "max-w-lg"),
         )}
       >
         <div className="flex items-center justify-between border-b px-4 py-3">

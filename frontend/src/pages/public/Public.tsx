@@ -17,7 +17,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
       <DemoBanner />
       <header className="bg-navy">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/"><img src={logo} alt="OmniTeckno" className="h-8 w-auto" /></Link>
+          <Link to="/" className="shrink-0"><img src={logo} alt="OmniTeckno" className="h-10 w-auto object-contain sm:h-12" /></Link>
           <nav className="flex gap-2 text-sm">
             <Link to="/f/benadir" className="rounded-lg px-3 py-1.5 text-slate-200 hover:bg-navy-700">Services</Link>
             <Link to="/login" className="rounded-lg bg-brand-dark px-3 py-1.5 font-medium text-white hover:bg-[#003a96]">Sign in</Link>

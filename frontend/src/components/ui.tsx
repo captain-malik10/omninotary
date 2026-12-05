@@ -23,7 +23,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       disabled={disabled || loading}
       className={cx(
         "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:opacity-60",
-        size === "sm" ? "px-2.5 py-1.5 text-xs" : "px-3.5 py-2 text-sm",
+        size === "sm" ? "min-h-9 px-2.5 py-1.5 text-xs sm:min-h-0" : "min-h-10 px-3.5 py-2 text-sm",
         VARIANTS[variant], className,
       )}
       {...rest}

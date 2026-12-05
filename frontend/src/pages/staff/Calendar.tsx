@@ -37,7 +37,7 @@ export function CalendarPage() {
       <div className="mb-3 flex flex-wrap gap-3 text-xs">
         {Object.entries(STATUS_HEX).map(([k, c]) => <span key={k} className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded" style={{ background: c }} />{label(k)}</span>)}
       </div>
-      <div className="grid gap-2 md:grid-cols-7">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {days.map((day, i) => (
           <section key={i} className={`card min-h-[10rem] p-2 ${isSameDay(day, new Date()) ? "ring-2 ring-brand" : ""}`} aria-label={format(day, "EEEE d MMMM")}>
             <h2 className="mb-2 text-xs font-semibold uppercase text-slate-500">{format(day, "EEE d MMM")}{day.getDay() === 5 && <span className="ml-1 normal-case text-slate-400">(closed)</span>}</h2>

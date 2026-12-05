@@ -89,8 +89,8 @@ function NotificationBell() {
 function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => void }) {
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-navy text-slate-300">
-      <Link to={ROLE_HOME[role]} className="flex items-center gap-2 border-b border-navy-line px-4 py-4" onClick={onNavigate}>
-        <img src={logo} alt="OmniTeckno" className="h-7 w-auto" />
+      <Link to={ROLE_HOME[role]} className="flex items-center justify-center gap-2 border-b border-navy-line px-4 py-5" onClick={onNavigate}>
+        <img src={logo} alt="OmniTeckno" className="h-11 w-auto max-w-full object-contain" />
       </Link>
       <p className="px-4 pt-3 text-[11px] font-semibold uppercase tracking-wider text-brand">OmniNotary &amp; Legal</p>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
@@ -131,7 +131,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur">
             <button className="rounded-lg p-2 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
-            <div className="min-w-0 flex-1 truncate text-sm text-slate-500">{user.tenant?.name ?? "Platform administration"}</div>
+            <div className="min-w-0 flex-1 truncate text-xs text-slate-500 sm:text-sm">{user.tenant?.name ?? "Platform administration"}</div>
             <NotificationBell />
             <div className="relative">
               <button onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu"
@@ -158,7 +158,7 @@ export function AppShell() {
               )}
             </div>
           </header>
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6"><Outlet /></main>
+          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden p-3 sm:p-6"><Outlet /></main>
         </div>
       </div>
     </div>

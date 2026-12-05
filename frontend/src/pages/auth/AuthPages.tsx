@@ -17,7 +17,7 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: s
       <div className="flex flex-1 items-center justify-center p-4">
         <div className="w-full max-w-md">
           <div className="mb-6 text-center">
-            <img src={logo} alt="OmniTeckno" className="mx-auto h-12 w-auto" />
+            <img src={logo} alt="OmniTeckno" className="mx-auto h-20 w-auto max-w-full object-contain sm:h-24" />
             <p className="mt-3 text-sm font-semibold uppercase tracking-widest text-brand">OmniNotary &amp; Legal Services</p>
           </div>
           <div className="rounded-2xl bg-white p-6 shadow-xl">

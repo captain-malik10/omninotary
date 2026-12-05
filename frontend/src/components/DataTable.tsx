@@ -99,9 +99,9 @@ export function DataTable<T extends Record<string, any>>({
             {slice.map((r, i) => (
               <li key={rowKey ? rowKey(r) : (r.id ?? i)} className="card p-3" onClick={onRowClick ? () => onRowClick(r) : undefined}>
                 {columns.filter((c) => !c.hideOnMobile).map((c) => (
-                  <div key={c.key} className="flex justify-between gap-3 py-0.5 text-sm">
+                  <div key={c.key} className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 py-0.5 text-sm">
                     <span className="text-xs uppercase text-slate-500">{c.header}</span>
-                    <span className="text-right">{c.render ? c.render(r) : String(r[c.key] ?? "—")}</span>
+                    <span className="min-w-0 max-w-full break-words text-right">{c.render ? c.render(r) : String(r[c.key] ?? "—")}</span>
                   </div>
                 ))}
               </li>
