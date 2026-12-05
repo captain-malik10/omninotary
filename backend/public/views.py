@@ -86,6 +86,38 @@ class PublicServicesView(APIView):
         return Response(PublicServiceSerializer(qs, many=True).data)
 
 
+class PublicSlotsView(APIView):
+    """GET /api/public/{tenant_slug}/slots?service=<id>&date=YYYY-MM-DD[&office=<id>] — free start times across the
+    firm's notaries (Availability minus confirmed appointments). Notary identities are not exposed."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses={200: dict})
+    def get(self, request, tenant_slug):
+        from datetime import date as date_cls
+
+        from accounts.models import User
+        from scheduling.services import free_slots
+
+        tenant = _tenant(tenant_slug)
+        try:
+            service = Service.objects.get(pk=request.query_params["service"], tenant=tenant, is_active=True)
+            day = date_cls.fromisoformat(request.query_params["date"])
+        except (KeyError, ValueError, Service.DoesNotExist):
+            raise serializers.ValidationError({"detail": "service and date (YYYY-MM-DD) are required."})
+        office = None
+        if request.query_params.get("office"):
+            office = Office.objects.filter(pk=request.query_params["office"], tenant=tenant).first()
+        seen = {}
+        for notary in User.objects.filter(tenant=tenant, role_id="notary", is_active=True):
+            for s in free_slots(notary, day, service.duration_minutes, office):
+                seen.setdefault(s["start_at"], {**s, "available_notaries": 0})
+                seen[s["start_at"]]["available_notaries"] += 1
+        return Response({"service": service.pk, "date": day.isoformat(),
+                         "slots": [seen[k] for k in sorted(seen)]})
+
+
 class PublicAppointmentRequestThrottle(AnonRateThrottle):
     scope = "login"  # strict anonymous rate (10/min by default)
 
