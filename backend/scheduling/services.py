@@ -87,6 +87,15 @@ def create_appointment(
 ):
     if not service.is_active or service.tenant_id != tenant.pk:
         raise ValidationError({"service": "Service is not available."})
+    if mode == Appointment.Mode.REMOTE_DEMO and not (tenant.jurisdiction_settings or {}).get(
+        "remote_notarization_allowed", False
+    ):
+        # Jurisdiction-dependent (PDF §3): remote mode only where the firm's jurisdiction settings allow it (D76).
+        raise WorkflowError(
+            "remote_notarization_not_allowed",
+            "Remote appointments are not allowed in this firm's jurisdiction. Please book an in-person appointment.",
+            {"mode": mode, "setting": "jurisdiction_settings.remote_notarization_allowed"},
+        )
     if service.modes and mode not in service.modes:
         raise ValidationError({"mode": f"Mode '{mode}' is not offered for this service ({', '.join(service.modes)})."})
     if start_at <= timezone.now():

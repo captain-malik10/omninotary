@@ -512,3 +512,27 @@ def test_revenue_visible_only_to_admin_and_lawyer(firm_a, platform_admin):
         assert "appointments" in data and "workload" in data and "overdue_tasks" in data
         csv_text = api(user).get("/api/reports/export").content.decode()
         assert "revenue" not in csv_text and "appointments," in csv_text, user.role_id
+
+
+def test_remote_mode_requires_jurisdiction_setting(firm_a):
+    """D76: remote_demo bookings are refused (409) unless jurisdiction_settings.remote_notarization_allowed is true."""
+    start = future_slot(days=4, hour=10).isoformat()
+    body = {"service": firm_a.affidavit.pk, "office": firm_a.office.pk, "start_at": start, "mode": "remote_demo"}
+    # staff endpoint
+    r = api(firm_a.assistant).post("/api/appointments", {**body, "client": firm_a.client.pk}, format="json")
+    assert r.status_code == 409 and r.data["error"]["code"] == "remote_notarization_not_allowed"
+    # client portal
+    r = api(firm_a.client_user).post("/api/portal/appointments", body, format="json")
+    assert r.status_code == 409 and r.data["error"]["code"] == "remote_notarization_not_allowed"
+    # public request form
+    r = api().post(
+        "/api/public/alpha/appointment-requests",
+        {**body, "full_name": "Remote Person", "email": "remote@example.com", "consent_data_processing": True},
+        format="json",
+    )
+    assert r.status_code == 409 and r.data["error"]["code"] == "remote_notarization_not_allowed"
+    # allowed once the jurisdiction permits it
+    firm_a.tenant.jurisdiction_settings = {**firm_a.tenant.jurisdiction_settings, "remote_notarization_allowed": True}
+    firm_a.tenant.save()
+    r = api(firm_a.client_user).post("/api/portal/appointments", body, format="json")
+    assert r.status_code == 201 and r.data["mode"] == "remote_demo"

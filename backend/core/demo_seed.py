@@ -113,7 +113,8 @@ class Seeder:
             name="Benadir Notary & Law Chambers",
             slug="benadir",
             plan=Tenant.Plan.PROFESSIONAL,
-            jurisdiction_settings=JURISDICTION,
+            # Benadir offers the remote DEMO mode (still no legal validity); Horizon keeps the default (not allowed).
+            jurisdiction_settings={**JURISDICTION, "remote_notarization_allowed": True},
         )
         office = Office.objects.create(
             tenant=t,
