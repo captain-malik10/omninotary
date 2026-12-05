@@ -3,6 +3,14 @@
 Reviewed 2026-12-05 against `docs/assignment.pdf` (§1–§12), the code, tests and docs at commit `HEAD` on `main`.
 I aim to be specific rather than flattering. Line numbers refer to the current files.
 
+> **Update 2026-12-05, after this review.** Four issues are now **fixed**, each with tests (59 backend tests in total):
+> - ✅ login-throttle bypass and spoofable audit IP (D74);
+> - ✅ identity-check precedence and act reassignment (D75);
+> - ✅ `remote_notarization_allowed` enforced (D76);
+> - ✅ sensitive-matter scope extended to tasks, comments, deadlines, parties, approvals and messages (D77).
+>
+> They are marked **[FIXED]** below. Everything else is still open.
+
 ---
 
 ## A. Backend (Django 5.2 / DRF / PostgreSQL)
@@ -41,12 +49,12 @@ I aim to be specific rather than flattering. Line numbers refer to the current f
 ### A3. Business rules vs §3: can anything be bypassed?
 | Rule | Enforcement | Weak spot |
 |------|-------------|-----------|
-| No completed act without verified ID, authorised notary, required evidence | Server: `notary/services.py::completion_blockers` lists every missing item, inside a transaction with `select_for_update` | **(a)** `notary/services.py:48`: if the act has a linked `identity_check`, that check is used **instead of the client's latest one**. An older verified check can therefore pass while a newer one is rejected. **(b)** `notary/serializers.py:39` and `NotarialActViewSet.perform_update`: any notary of the firm can PATCH another notary's act and set `notary` to themselves, then complete it. That is still an authorised notary, but it is not the one assigned by staff. |
+| No completed act without verified ID, authorised notary, required evidence **[(a)+(b) FIXED — D75]** | Server: `notary/services.py::completion_blockers` lists every missing item, inside a transaction with `select_for_update` | **(a)** `notary/services.py:48`: if the act has a linked `identity_check`, that check is used **instead of the client's latest one**. An older verified check can therefore pass while a newer one is rejected. **(b)** `notary/serializers.py:39` and `NotarialActViewSet.perform_update`: any notary of the firm can PATCH another notary's act and set `notary` to themselves, then complete it. That is still an authorised notary, but it is not the one assigned by staff. |
 | Corrections create new versions | Journal: DB trigger + model guards. Documents: append-only `DocumentVersion` | OK. Templates bump `version`, but the old template body is **not** kept (only the current row), so template history is lost. |
 | Request may be rejected / rescheduled / returned | Transition map in `scheduling/services.py` → 409 | OK |
 | Legal flow intake → conflict → open → … → close | `matters/services.py` (open needs a clear/resolved check and a lawyer; close needs all tasks done and approvals approved) | Invoice/payment is **not** a precondition for closing (§3 lists invoice/payment before closure). Closure with unpaid invoices is allowed. |
-| Only authorised staff access sensitive matter files | `documents/services.py::visible_documents` / `can_access_document` | Only **documents** are restricted. Tasks, messages, deadlines and parties of a sensitive matter are visible to every staff member (`matters/views.py`, `comms/views.py` use plain `IsStaff`). |
-| No legal-validity claim; jurisdiction configurable | DEMO flags, watermark, `jurisdiction_settings` | `remote_notarization_allowed=false` in jurisdiction settings is **not enforced**: a `remote_demo` booking is still accepted (`scheduling/services.py::create_appointment` only checks `service.modes`). |
+| Only authorised staff access sensitive matter files **[FIXED — D77]** | `documents/services.py::visible_documents` / `can_access_document` | Only **documents** are restricted. Tasks, messages, deadlines and parties of a sensitive matter are visible to every staff member (`matters/views.py`, `comms/views.py` use plain `IsStaff`). |
+| No legal-validity claim; jurisdiction configurable **[remote rule FIXED — D76]** | DEMO flags, watermark, `jurisdiction_settings` | `remote_notarization_allowed=false` in jurisdiction settings is **not enforced**: a `remote_demo` booking is still accepted (`scheduling/services.py::create_appointment` only checks `service.modes`). |
 
 No rule is enforced only in the frontend. Every guard above is server-side; the UI only hides buttons.
 
@@ -62,11 +70,11 @@ No rule is enforced only in the frontend. Every guard above is server-side; the 
 - HSTS, CSP and secure cookies in production.
 
 **Real issues found:**
-1. **Login rate limit can be bypassed behind Nginx (medium).**
+1. **[FIXED — D74]** **Login rate limit can be bypassed behind Nginx (medium).**
    - **Cause:** `REST_FRAMEWORK` in `backend/config/settings.py` (line 131) does not set `NUM_PROXIES`. DRF's `get_ident()` therefore uses the **whole client-controlled `X-Forwarded-For` header** as the throttle key, and Nginx appends to whatever the client sent (`deploy/nginx/omninotary.conf:45`).
    - **Impact:** a brute-forcer can send a random `X-Forwarded-For` on each request and never hit `THROTTLE_LOGIN`.
    - **Fix:** set `"NUM_PROXIES": 1` and use `proxy_set_header X-Forwarded-For $remote_addr;`.
-2. **Spoofable IP in the audit log (low).** `audit/services.py:11` takes the **first** `X-Forwarded-For` entry, which the client controls. It should use the last proxy-added entry or `REMOTE_ADDR` behind a known proxy.
+2. **[FIXED — D74]** **Spoofable IP in the audit log (low).** `audit/services.py:11` takes the **first** `X-Forwarded-For` entry, which the client controls. It should use the last proxy-added entry or `REMOTE_ADDR` behind a known proxy.
 3. **Unauthenticated, expensive endpoint (low/medium, DoS).** `GET /api/public/{slug}/slots` calls `free_slots()` (`scheduling/services.py:291-305`), which runs **one SQL query per candidate slot per notary** (about 16 × notaries per call) under only the 60/min anonymous throttle. It should prefetch the day's appointments once.
 4. **Signed download URLs end up in logs (low).** `/api/files/<token>` tokens appear in Nginx access logs and browser history. They expire in 5 minutes and are user-bound, so the risk is acceptable but worth mentioning.
 5. **Tokens in web storage (accepted risk).** The refresh token is in `localStorage` and the access token in `sessionStorage`, so XSS could steal them. The strict CSP (`script-src 'self'`) mitigates this. HttpOnly-cookie refresh would be stronger.
@@ -141,14 +149,14 @@ Loading, empty and error states exist in `DataTable` and most cards. A few detai
 ## C. Scoring (honest estimate vs §11)
 | Category (points) | Strong | Weak / missing | Estimate |
 |---|---|---|---|
-| **Business logic & workflow correctness (25)** | Every §3 flow is implemented server-side with transition maps. The completion guard lists every missing item. Matter open/close gates work. The journal is append-only at DB level. All 8 §9 scenarios are automated. | Linked-identity-check precedence; act reassignment by another notary; closure does not require invoice/payment; `remote_notarization_allowed` is not enforced; template history is not versioned. | **21–22** |
+| **Business logic & workflow correctness (25)** | Every §3 flow is implemented server-side with transition maps. The completion guard lists every missing item. Matter open/close gates work. The journal is append-only at DB level. All 8 §9 scenarios are automated. | ~~Linked-check precedence~~, ~~act reassignment~~ and ~~remote rule~~ are fixed (D75/D76). Still open: closure does not require invoice/payment; template history is not versioned. | **22–23** (was 21–22) |
 | **Mandatory feature completeness (25)** | All 16 page-2 features have UI + API + persistence + permissions. | Roles/permissions are not configurable per firm; hearings are only a deadline kind; reports are thin (no per-period revenue or volume breakdown); no real retention policy. | **21–22** |
 | **React UX & usability (10)** | Consistent branded UI, responsive, accessible (axe), live updates, clear blocked-action alerts. | Multi-tab Story A; plain calendar and template editor; technical timeline labels. | **7–8** |
 | **Django APIs & database design (15)** | Clean DRF design; exact §6 paths; OpenAPI with 0 warnings; DB constraints and triggers; indexes; N+1 guarded. | Portal duplicates staff endpoints; tenant consistency of children only enforced in the app; heavy public slots endpoint. | **13** |
-| **Security & tenant isolation (10)** | Isolation tested on reads and writes; object-level 404; signed private files; upload sniffing; JWT rotation and blacklist; CSP and HSTS. | `NUM_PROXIES` throttle bypass; spoofable audit IP; sensitive-matter restriction covers documents only. | **8** |
+| **Security & tenant isolation (10)** | Isolation tested on reads and writes; object-level 404; signed private files; upload sniffing; JWT rotation and blacklist; CSP and HSTS; proxy-aware throttling (D74); sensitive-matter scope (D77). | Tokens in web storage; signed URLs in logs. | **9** (was 8) |
 | **Testing & documentation (10)** | 53 backend tests (89% coverage), 10 Playwright tests incl. axe, query budgets, CI, README, ERD, decisions log, deployment guide, Postman. | CI E2E job not yet proven green on GitHub; no frontend unit tests. | **9** |
 | **Deployment demonstration (5)** | Complete Nginx/Gunicorn/systemd/backup/certbot scripts and guide. | **No live deployment and no demo recording** (§10 asks for "evidence of a running deployment" and a 5–10 min video). | **1–2** |
-| **Total** | | | **≈ 80–84 / 100** |
+| **Total** | | | **≈ 82–86 / 100** (was 80–84; deployment and video are still the largest gaps) |
 
 ### Requirements that are missing, partial or weak (with where to fix)
 | PDF item | State | Where |
@@ -159,11 +167,11 @@ Loading, empty and error states exist in `DataTable` and most cards. A few detai
 | §2 Lawyer manages *hearings* | Weak (Deadline kind) | `matters/models.py` Deadline; UI `pages/lawyer/Lawyer.tsx` Deadlines tab |
 | §3 Invoice/payment before closure | Not enforced | `matters/services.py::close_matter` |
 | §3 Retention configurable | Not implemented beyond a setting key | `accounts.Tenant.jurisdiction_settings`; add a purge/archival job |
-| §3 Remote notarization jurisdiction-dependent | Setting not enforced | `scheduling/services.py::create_appointment` |
-| §3 Sensitive matter files | Documents only | `matters/views.py`, `comms/views.py` querysets |
+| §3 Remote notarization jurisdiction-dependent | **FIXED (D76)** | `scheduling/services.py::create_appointment` |
+| §3 Sensitive matter files | **FIXED (D77)**: documents and all matter children | `matters/views.py`, `comms/views.py` querysets |
 | p2 Reports & exports | Basic (overview + CSV + audit) | `reports/services.py`; add per-period revenue, notarial volume by month, overdue lists with CSV |
 | p2 Document preview | Opens a signed URL in a new tab | Add an inline PDF/image viewer modal in `components/domain.tsx` |
-| §7 Rate limits | Bypassable behind the proxy | `config/settings.py` (`NUM_PROXIES`), `deploy/nginx/omninotary.conf` |
+| §7 Rate limits | **FIXED (D74)** | `config/settings.py` (`NUM_PROXIES`), `deploy/nginx/omninotary.conf` |
 
 ---
 
@@ -174,12 +182,12 @@ Loading, empty and error states exist in `DataTable` and most cards. A few detai
 |---|------|------|--------|-----|
 | 1 | **Deploy to the VPS + DuckDNS + HTTPS** | Deployment 5, plus credibility everywhere | 60–90 min | `sudo -E bash deploy/scripts/setup_server.sh` (docs/DEPLOYMENT.md), then screenshot the site and add the URL to the README |
 | 2 | **Record the 5–10 min demo video** | §10 deliverable; supports UX and business-logic scores | 45 min | Script = `docs/DEMO_ACCOUNTS.md` Story A, Story B, isolation, test-mode payment, audit export |
-| 3 | **Fix the throttle bypass** (`NUM_PROXIES=1`, Nginx `X-Forwarded-For $remote_addr`) and the audit IP | Security +1 | 15 min | `config/settings.py`, `deploy/nginx/omninotary.conf`, `audit/services.py::_client_ip`; add a test that a fake `X-Forwarded-For` does not reset the counter |
-| 4 | **Close the identity-check precedence and act-reassignment holes** | Business logic +1 | 20 min | `notary/services.py:48`: require the linked check to also be the latest non-expired check; make `notary` read-only after creation in `notary/serializers.py`; add 2 tests |
-| 5 | **Restrict tasks, messages and deadlines of sensitive matters** | Security +0.5, business +0.5 | 30 min | Reuse a `visible_matters(user)` filter in `matters/views.py` and `comms/views.py`; add a test |
+| 3 | ✅ **DONE** — **Fix the throttle bypass** (`NUM_PROXIES=1`, Nginx `X-Forwarded-For $remote_addr`) and the audit IP | Security +1 | 15 min | `config/settings.py`, `deploy/nginx/omninotary.conf`, `audit/services.py::_client_ip`; add a test that a fake `X-Forwarded-For` does not reset the counter |
+| 4 | ✅ **DONE** — **Close the identity-check precedence and act-reassignment holes** | Business logic +1 | 20 min | `notary/services.py:48`: require the linked check to also be the latest non-expired check; make `notary` read-only after creation in `notary/serializers.py`; add 2 tests |
+| 5 | ✅ **DONE** — **Restrict tasks, messages and deadlines of sensitive matters** | Security +0.5, business +0.5 | 30 min | Reuse a `visible_matters(user)` filter in `matters/views.py` and `comms/views.py`; add a test |
 | 6 | **"Verify ID" and "Upload original" buttons inside the act drawer** | UX +1 | 30 min | `pages/notary/NotaryWorkbench.tsx` ActDrawer: show the latest ID check with Verify/Reject buttons |
 | 7 | **Require settled invoices (or an explicit waiver) before closing a matter** | Business +0.5 | 20 min | `matters/services.py::close_matter` adds an `unpaid_invoices` blocker; update the Story B seed and E2E |
-| 8 | **Enforce `remote_notarization_allowed`** | Business +0.5 | 10 min | `scheduling/services.py::create_appointment`; add a test |
+| 8 | ✅ **DONE** — **Enforce `remote_notarization_allowed`** | Business +0.5 | 10 min | `scheduling/services.py::create_appointment`; add a test |
 | 9 | **Richer reports**: revenue and notarial volume per month, overdue list, CSV for each | Features +1 | 45 min | `reports/services.py` + a Reports tab in `pages/staff/Reports.tsx` |
 | 10 | **Generated API types for the SPA** (`openapi-typescript docs/openapi.yaml`) | Code quality, defence | 40 min | Replace `Row` in the main pages |
 
@@ -226,8 +234,9 @@ Loading, empty and error states exist in `DataTable` and most cards. A few detai
    - **Tests:** `tests/test_auth.py::test_rotated_refresh_token_cannot_be_reused` and E2E `08-session-reload`.
    - **Residual edge:** a reload during an expiry-driven refresh.
 7. **"Is the login rate limit effective in production?"**
-   - **Honest answer:** not yet behind Nginx. DRF uses the client-supplied `X-Forwarded-For` without `NUM_PROXIES`.
-   - **Fix:** `NUM_PROXIES=1` plus `proxy_set_header X-Forwarded-For $remote_addr` (task #3).
+   - **Yes, since D74.** `core/net.py::client_ip` trusts `X-Forwarded-For` only from `TRUSTED_PROXIES`, and then only the last, proxy-written entry. Nginx overwrites the header with `$remote_addr`.
+   - All throttles (`core/throttles.py`) and the audit log use it.
+   - **Test:** `tests/test_auth.py::test_forged_x_forwarded_for_does_not_reset_login_throttle`.
 8. **"How are uploads validated? Could I upload HTML/JS renamed as .pdf?"**
    - `documents/services.py::validate_upload` checks the extension allow-list, then **magic bytes** must match it (PDF/PNG/JPEG/DOCX zip with `word/document.xml`), then the 10 MB size limit.
    - Files are served with `X-Content-Type-Options: nosniff` and private caching.

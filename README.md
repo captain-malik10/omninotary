@@ -30,7 +30,7 @@ flowchart LR
 | API | Python 3.13, Django 5.2 LTS, Django REST Framework, simplejwt (+ blacklist), drf-spectacular, django-filter, django-cors-headers, django-environ |
 | Database | PostgreSQL 16/18 (ArrayField, GIN index, `btree_gist` exclusion constraint, PL/pgSQL triggers) |
 | Documents | ReportLab (watermarked PDFs), sha256-hashed immutable versions |
-| Tests / CI | pytest + pytest-django on real PostgreSQL (53, 89% coverage), Playwright E2E + axe in Chromium (10), ruff, ESLint, GitHub Actions |
+| Tests / CI | pytest + pytest-django on real PostgreSQL (59, 89% coverage), Playwright E2E + axe in Chromium (10), ruff, ESLint, GitHub Actions |
 | Deployment | Ubuntu 24.04, Nginx, Gunicorn (systemd), Let's Encrypt (certbot), DuckDNS |
 
 Repository layout: `backend/` (Django), `frontend/` (React, upcoming), `deploy/` (nginx, gunicorn, systemd, scripts),
@@ -63,7 +63,10 @@ Acceptance scenarios A1–A8 from §9 are automated tests (`backend/tests/test_s
 - **Reads:** every queryset is filtered by the user's tenant (`TenantScopedViewSetMixin`), and clients only see their own records.
 - **Writes:** serializers reject foreign keys that belong to another firm (`TenantModelSerializer`).
 - **Permissions:** role classes (`IsFirmAdmin`, `IsNotary`, `IsLawyer`, `IsStaff`, `IsClient`, `HasAnyRole`) are set per action, with object-level tenant checks.
-- **Business rules:** blocked actions return 409 with **every** missing item. For example, completing an act needs a verified, unexpired identity, the assigned notary and every required document.
+- **Sensitive matters:** a matter flagged sensitive, with its documents, tasks, comments, deadlines, parties, approvals and messages, is visible only to the responsible lawyer, the matter team and firm admins (`matters/access.py`).
+- **Real client IP:** throttles and the audit log use `core/net.py::client_ip`, which trusts `X-Forwarded-For` only from the local Nginx (`TRUSTED_PROXIES`), and Nginx overwrites that header. A forged header cannot bypass the login rate limit or fake the audit IP.
+- **Jurisdiction rules:** remote (demo) appointments are refused with 409 unless `jurisdiction_settings.remote_notarization_allowed` is true.
+- **Business rules:** blocked actions return 409 with **every** missing item. For example, completing an act needs the client's **latest** identity check to be verified and unexpired, the assigned notary (only a firm admin can reassign it) and every required document.
 - **Database guarantees:** an exclusion constraint prevents double-booking, and a trigger makes the notary journal append-only.
 - **Files:** uploads are checked against the real content, media is never public, and download links expire after 5 minutes and re-check permissions.
 - **Platform:** JWT with refresh-token rotation and blacklist (a rotated token cannot be reused; the SPA refreshes single-flight and keeps the short-lived access token across reloads), throttling (stricter on login and public forms), a structured error format `{"error": {"code", "message", "details"}}`, secure cookies and HSTS in production, CSP and security headers in Nginx, and an audit event for every state change.
@@ -113,7 +116,7 @@ Every demo account uses the password **`Demo@12345`**. The two tenants are *Bena
 **Backend** (pytest-django on real PostgreSQL, rollback transactions only):
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest        # 53 tests
+.\.venv\Scripts\python.exe -m pytest        # 59 tests
 .\.venv\Scripts\python.exe -m pytest --cov --cov-report=term   # coverage
 ```
 - **Coverage:** **89%** of backend statements (pytest-cov; migrations, tests and scripts excluded).
