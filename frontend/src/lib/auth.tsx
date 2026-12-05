@@ -54,7 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     (async () => {
       try {
-        if (await refreshAccess()) await reload();
+        // A still-valid access token (sessionStorage) avoids a refresh — and therefore a rotation — on every reload.
+        if (tokens.validAccess() || (await refreshAccess())) await reload();
       } catch {
         tokens.clear();
       } finally {

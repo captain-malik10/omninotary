@@ -111,7 +111,7 @@ MEDIA_ROOT = Path(env("MEDIA_ROOT", default=str(BASE_DIR / "media")))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Upload limits (PDF §7)
+# Upload limits (PDF Â§7)
 UPLOAD_MAX_BYTES = env.int("UPLOAD_MAX_BYTES", default=10 * 1024 * 1024)
 UPLOAD_ALLOWED_MIME_TYPES = env.list(
     "UPLOAD_ALLOWED_MIME_TYPES",
@@ -149,20 +149,56 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=30)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=7)),
-    # Rotation off by default: a reload that interrupts an in-flight refresh would otherwise leave the browser with a
-    # blacklisted token (DECISIONS D64). Logout still blacklists the refresh token; access tokens stay short-lived.
-    "ROTATE_REFRESH_TOKENS": env.bool("JWT_ROTATE_REFRESH", default=False),
+    # Rotation ON (D69): the SPA keeps the access token across reloads and refreshes single-flight, so an interrupted
+    # refresh no longer logs users out. A rotated refresh token is blacklisted and cannot be reused.
+    "ROTATE_REFRESH_TOKENS": env.bool("JWT_ROTATE_REFRESH", default=True),
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
 }
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "OmniNotary & Legal Services API",
-    "DESCRIPTION": "Multi-tenant notary and legal services platform (assessment build — demo integrations, "
+    "DESCRIPTION": "Multi-tenant notary and legal services platform (assessment build â€” demo integrations, "
                    "no legal validity claimed).",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api",
+    "ENUM_NAME_OVERRIDES": {
+        "ServiceCategoryEnum": "scheduling.models.Service.Category",
+        "DocumentCategoryEnum": "documents.models.Document.Category",
+        "TemplateCategoryEnum": "documents.models.Template.Category",
+        "MatterCategoryEnum": "matters.models.LegalMatter.Category",
+        "IdentityCheckMethodEnum": "clients.models.IdentityCheck.Method",
+        "PaymentMethodEnum": "billing.models.Payment.Method",
+        "AppointmentModeEnum": "scheduling.models.Appointment.Mode",
+        "NotarialActModeEnum": [("in_person", "In person"), ("remote_demo", "Remote (demo)")],
+        "AppointmentStatusEnum": "scheduling.models.Appointment.Status",
+        "IdentityCheckStatusEnum": "clients.models.IdentityCheck.Status",
+        "ClientIdentificationStatusEnum": "clients.models.Client.IdentificationStatus",
+        "NotarialActStatusEnum": "notary.models.NotarialAct.Status",
+        "MatterStatusEnum": "matters.models.LegalMatter.Status",
+        "TaskStatusEnum": "matters.models.MatterTask.Status",
+        "DeadlineStatusEnum": "matters.models.Deadline.Status",
+        "ApprovalStatusEnum": "matters.models.Approval.Status",
+        "ConflictCheckStatusEnum": "matters.models.ConflictCheck.Status",
+        "TemplateStatusEnum": "documents.models.Template.Status",
+        "DocumentRequestStatusEnum": "documents.models.DocumentRequest.Status",
+        "InvoiceStatusEnum": "billing.models.Invoice.Status",
+        "PaymentStatusEnum": "billing.models.Payment.Status",
+    },
+    "TAGS": [
+        {"name": "auth", "description": "Login (JWT), refresh, logout, registration, invitations, password reset."},
+        {"name": "clients", "description": "Client intake & profiles (PDF Â§6 GET/POST /api/clients)."},
+        {"name": "identity-checks", "description": "Identity verification workflow and review."},
+        {"name": "appointments", "description": "Booking, transitions (confirm/reschedule/cancel/reject/return), slots."},
+        {"name": "notarial-acts", "description": "Notarial acts and completion guard."},
+        {"name": "journal-entries", "description": "Append-only notary journal."},
+        {"name": "matters", "description": "Legal matters, conflict checks, tasks."},
+        {"name": "documents", "description": "Upload, versions, signed downloads."},
+        {"name": "invoices", "description": "Invoices, test-mode payments, refunds."},
+        {"name": "reports", "description": "Dashboard overview and CSV export."},
+    ],
     # Self-hosted Swagger/Redoc assets (Nginx CSP blocks CDNs)
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",

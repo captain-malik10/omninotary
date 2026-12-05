@@ -100,3 +100,13 @@ def test_password_reset_flow(firm_a):
                       format="json").status_code == 200
     # Unknown emails get the same answer (no enumeration)
     assert api().post("/api/auth/password-reset", {"email": "nobody@example.com"}, format="json").status_code == 200
+
+
+def test_rotated_refresh_token_cannot_be_reused(firm_a):
+    first = api().post("/api/auth/login", {"email": firm_a.notary.email, "password": PASSWORD}, format="json").data
+    r1 = api().post("/api/auth/refresh", {"refresh": first["refresh"]}, format="json")
+    assert r1.status_code == 200 and r1.data["refresh"] != first["refresh"]  # rotated
+    replay = api().post("/api/auth/refresh", {"refresh": first["refresh"]}, format="json")
+    assert replay.status_code == 401  # old token blacklisted after rotation
+    r2 = api().post("/api/auth/refresh", {"refresh": r1.data["refresh"]}, format="json")
+    assert r2.status_code == 200  # the new one works (and rotates again)
