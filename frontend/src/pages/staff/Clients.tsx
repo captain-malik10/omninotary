@@ -9,6 +9,7 @@ import { StatusPill } from "../../components/StatusPill";
 import { Button, Card, Input, KV, PageHeader, Select, Spinner, Textarea } from "../../components/ui";
 import { Modal } from "../../components/overlays";
 import { DocButtons, UploadDialog } from "../../components/domain";
+import { NotFound } from "../lawyer/Lawyer";
 
 const CONSENTS = ["data_processing", "electronic_communication", "sms_notifications", "demo_esignature", "terms_of_service"];
 
@@ -82,6 +83,7 @@ export function ClientDetail() {
   const [idForm, setIdForm] = useState({ id_type: "national_id", id_number: "" });
   const submitId = useAction(() => post("/identity-checks", { client: Number(id), ...idForm }), { success: "Identity check submitted", onSuccess: () => setIdForm({ ...idForm, id_number: "" }) });
   const c = q.data;
+  if (q.isError) return <NotFound what="Client" back="/clients" />;
   if (!c) return <Spinner />;
   return (
     <div>

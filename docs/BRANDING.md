@@ -6,7 +6,7 @@ sites and colours were taken from their published CSS. Colours were cross-checke
 ## Sources (fetched 2026-12-05)
 | Asset | Source URL | File in repo |
 |-------|-----------|--------------|
-| OmniTeckno logo (for dark backgrounds, white wordmark + blue) | https://www.omniteckno.com/static/images/logo_dark.png | `frontend/src/assets/brand/omniteckno-logo-dark.png` (1024×323) |
+| OmniTeckno logo (for dark backgrounds, white wordmark + blue) | https://www.omniteckno.com/static/images/logo_dark.png | `frontend/src/assets/brand/omniteckno-logo-dark.png` (transparent margin trimmed to the artwork: 430×162, proportions unchanged) |
 | OmniTeckno mark / site icon | https://www.omniteckno.com/static/img/Frame%2038.png | `frontend/src/assets/brand/omniteckno-mark.png` (resized 256×256), `frontend/public/favicon.png` (64×64) |
 | OmniOS app icon | https://www.omnios.us/apple-icon | `frontend/src/assets/brand/omnios-icon.png` (180×180) |
 | Colour tokens | https://www.omniteckno.com/static/css/main.css (`:root` custom properties) | `frontend/src/theme.css` (`@theme`) |

@@ -114,6 +114,7 @@ export function MatterDetail() {
   const q = useOne(`/matters/${id}`);
   const [tab, setTab] = useState("overview");
   const m = q.data;
+  if (q.isError) return <NotFound what="Matter" back="/lawyer" />;
   if (q.isLoading || !m) return <Spinner />;
   return (
     <div>
@@ -504,6 +505,16 @@ export function MyReviews() {
           ]} />
         </Card>
       </div>
+    </div>
+  );
+}
+
+export function NotFound({ what, back }: { what: string; back: string }) {
+  return (
+    <div className="card mx-auto mt-10 max-w-md p-8 text-center" role="alert">
+      <h1 className="text-xl font-semibold">{what} not found</h1>
+      <p className="mt-2 text-sm text-slate-500">It does not exist or you do not have access to it.</p>
+      <Link to={back}><Button className="mt-4" variant="secondary">Go back</Button></Link>
     </div>
   );
 }

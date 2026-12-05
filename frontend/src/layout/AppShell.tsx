@@ -90,7 +90,7 @@ function Sidebar({ role, onNavigate }: { role: Role; onNavigate?: () => void }) 
   return (
     <nav aria-label="Main" className="flex h-full flex-col bg-navy text-slate-300">
       <Link to={ROLE_HOME[role]} className="flex items-center justify-center gap-2 border-b border-navy-line px-4 py-5" onClick={onNavigate}>
-        <img src={logo} alt="OmniTeckno" className="h-11 w-auto max-w-full object-contain" />
+        <img src={logo} alt="OmniTeckno" className="h-14 w-auto max-w-full object-contain" />
       </Link>
       <p className="px-4 pt-3 text-[11px] font-semibold uppercase tracking-wider text-brand">OmniNotary &amp; Legal</p>
       <ul className="flex-1 space-y-0.5 overflow-y-auto p-2">
