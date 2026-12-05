@@ -6,6 +6,7 @@ from django.utils import timezone
 from audit.services import log_event
 from core import roles
 from core.adapters.sms import get_sms_adapter
+from core.emails import frontend_url, send_branded_email
 
 from .models import Message, Notification
 
@@ -84,6 +85,12 @@ def send_reminders(now=None):
         if a.notary_id:
             notify(a.notary, tenant=a.tenant, type=Notification.Type.REMINDER, title="Appointment reminder",
                    body=f"{a.client} — {text}", link=f"/appointments/{a.pk}", channel=Notification.Channel.SMS_DEMO)
+        if a.client.email:
+            send_branded_email(a.client.email, "Appointment reminder", "Reminder: your appointment is coming up",
+                               [f"Hello {a.client.full_name},", "This is a reminder of your upcoming appointment."],
+                               details={"Service": a.service.name,
+                                        "When": timezone.localtime(a.start_at).strftime("%A %d %B %Y, %H:%M")},
+                               action_url=frontend_url("/portal/bookings"), action_label="View booking")
         a.reminder_sent_at = now
         a.save(update_fields=["reminder_sent_at", "updated_at"])
         log_event(None, "appointment.reminder_sent", a)
@@ -100,6 +107,11 @@ def send_reminders(now=None):
             notify(u, tenant=d.tenant, type=Notification.Type.DEADLINE, title=f"Deadline: {d.title}",
                    body=f"{d.matter.matter_number} due {timezone.localtime(d.due_at):%Y-%m-%d %H:%M}",
                    link=f"/matters/{d.matter_id}", channel=Notification.Channel.SMS_DEMO)
+        send_branded_email([u.email for u in targets], f"Deadline: {d.title}", f"Deadline approaching: {d.title}",
+                           [f"Matter {d.matter.matter_number} — {d.matter.title}."],
+                           details={"Due": timezone.localtime(d.due_at).strftime("%A %d %B %Y, %H:%M"),
+                                    "Kind": d.get_kind_display()},
+                           action_url=frontend_url(f"/matters/{d.matter_id}"), action_label="Open matter")
         d.reminder_sent_at = now
         d.save(update_fields=["reminder_sent_at", "updated_at"])
         log_event(None, "deadline.reminder_sent", d)

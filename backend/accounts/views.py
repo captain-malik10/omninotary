@@ -1,6 +1,5 @@
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.encoding import force_bytes
@@ -15,6 +14,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from audit.services import log_event
 from core import roles
+from core.emails import send_branded_email
 from core.exceptions import error_response
 from core.permissions import IsFirmAdmin
 from core.throttles import LoginRateThrottle
@@ -162,11 +162,13 @@ class InvitationViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets
     def perform_create(self, serializer):
         inv = serializer.save(tenant=self.request.user.tenant, invited_by=self.request.user)
         link = f"{settings.FRONTEND_URL}/accept-invite?token={inv.token}"
-        send_mail(
-            subject=f"You are invited to {inv.tenant.name} on OmniNotary",
-            message=f"You have been invited as {inv.role.name}. Accept here: {link}\n"
-                    f"This link expires at {inv.expires_at:%Y-%m-%d %H:%M %Z}.",
-            from_email=None, recipient_list=[inv.email], fail_silently=True,
+        send_branded_email(
+            inv.email, f"You are invited to {inv.tenant.name}", f"Join {inv.tenant.name} on OmniNotary",
+            [f"{self.request.user.full_name} invited you to join {inv.tenant.name} as {inv.role.name}.",
+             "Click the button below to set your name and password."],
+            action_url=link, action_label="Accept invitation",
+            details={"Firm": inv.tenant.name, "Role": inv.role.name,
+                     "Link expires": f"{inv.expires_at:%Y-%m-%d %H:%M %Z}"},
         )
         log_event(self.request, "invitation.created", inv, metadata={"email": inv.email, "role": inv.role_id})
 
@@ -209,8 +211,12 @@ class PasswordResetRequestView(APIView):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
-            send_mail("OmniNotary password reset", f"Reset your password: {link}", None, [user.email],
-                      fail_silently=True)
+            send_branded_email(
+                user.email, "Password reset", "Reset your password",
+                [f"Hello {user.full_name},", "We received a request to reset your OmniNotary password. "
+                 "If it was not you, ignore this email — your password stays unchanged."],
+                action_url=link, action_label="Choose a new password",
+            )
             log_event(request, "auth.password_reset_requested", user, actor=user)
         # Same response whether or not the account exists (no user enumeration).
         return Response({"detail": "If the account exists, a reset link has been sent."})

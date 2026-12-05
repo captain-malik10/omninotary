@@ -189,11 +189,38 @@ def apply_transition(request, appointment, action, data=None, internal=False):
                   title=f"Appointment {appt.get_status_display().lower()}",
                   body=f"{appt.service.name} — {when}" + (f". Reason: {appt.status_reason}" if appt.status_reason else ""),
                   link="/portal/appointments")
+    if action in EMAIL_ACTIONS and appt.client.email:
+        _email_client(appt, action)
     if appt.notary_id and action in ("confirm", "reschedule", "cancel"):
         notify(appt.notary, tenant=appt.tenant, type=Notification.Type.APPOINTMENT,
                title=f"Appointment {appt.get_status_display().lower()}: {appt.client}", body=when,
                link=f"/appointments/{appt.pk}")
     return appt
+
+
+EMAIL_ACTIONS = {"confirm", "reschedule", "cancel", "reject", "return_for_evidence"}
+
+
+def _email_client(appt, action):
+    """Branded email to the client on status changes (in addition to the in-app notification)."""
+    from core.emails import frontend_url, send_branded_email
+
+    when = timezone.localtime(appt.start_at).strftime("%A %d %B %Y, %H:%M")
+    heading = {"confirm": "Your appointment is confirmed", "reschedule": "Your appointment was rescheduled",
+               "cancel": "Your appointment was cancelled", "reject": "Your appointment request was declined",
+               "return_for_evidence": "More documents are needed"}[action]
+    paragraphs = [f"Hello {appt.client.full_name},"]
+    if action in ("confirm", "reschedule"):
+        paragraphs.append("Please bring the documents listed below and arrive 10 minutes early.")
+    if appt.status_reason:
+        paragraphs.append(f"Note from the office: {appt.status_reason}")
+    details = {"Service": appt.service.name, "When": when, "Office": appt.office.name if appt.office_id else "—",
+               "Notary": appt.notary.full_name if appt.notary_id else "to be assigned",
+               "Fee": f"{appt.fee} USD" if appt.fee is not None else "—"}
+    if appt.service.required_documents:
+        details["Bring"] = ", ".join(d.replace("_", " ") for d in appt.service.required_documents)
+    send_branded_email(appt.client.email, heading, heading, paragraphs, details=details,
+                       action_url=frontend_url("/portal/bookings"), action_label="View in client portal")
 
 
 def free_slots(notary, date, duration_minutes, office=None, step_minutes=30):

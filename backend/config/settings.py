@@ -174,8 +174,17 @@ CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 
 # --- Email ---
+# Console backend by default (emails printed to the server log). For real delivery set EMAIL_BACKEND to
+# django.core.mail.backends.smtp.EmailBackend and the SMTP_* values below in .env (never commit credentials).
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@omninotary.example.com")
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=587)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=15)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="OmniNotary <no-reply@omninotary.example.com>")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 INVITATION_TTL_DAYS = env.int("INVITATION_TTL_DAYS", default=7)
 # Demo data: `manage.py reset_demo` only runs when this is True (DECISIONS D54).
