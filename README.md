@@ -113,8 +113,11 @@ Every demo account uses the password **`Demo@12345`**. The two tenants are *Bena
 **Backend** (pytest-django on real PostgreSQL, rollback transactions only):
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest        # 46 tests
+.\.venv\Scripts\python.exe -m pytest        # 53 tests
+.\.venv\Scripts\python.exe -m pytest --cov --cov-report=term   # coverage
 ```
+- **Coverage:** **89%** of backend statements (pytest-cov; migrations, tests and scripts excluded).
+- **Query budgets:** `tests/test_performance.py` asserts the 6 main list endpoints use a constant number of SQL queries (no N+1).
 - **Coverage:** scenarios A1–A8, authentication and error format, tenant isolation, role permissions, upload limits, journal immutability at database level, the exclusion constraint, signed-URL expiry, reminders, the public endpoints, revenue visibility, demo seed/reset and email (locmem backend).
 
 **End-to-end** (Playwright, Chromium; `frontend/e2e/`, 8 tests):
