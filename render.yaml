@@ -1,0 +1,42 @@
+# Render Blueprint (DECISIONS D79): the Django API only. Database = Supabase PostgreSQL (DATABASE_URL, pasted in the
+# Render dashboard, never committed). Frontend = Cloudflare Worker (frontend/wrangler.toml), which proxies /api here.
+# See docs/DEPLOYMENT.md "Render + Supabase + Cloudflare (free, permanent)".
+services:
+  - type: web
+    name: omninotary-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && python manage.py seed_demo --if-empty && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    envVars:
+      # Supabase -> Connect -> Session pooler URI (IPv4). Paste it in the dashboard when the Blueprint asks.
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com,.workers.dev,localhost,127.0.0.1"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com,https://*.workers.dev"
+      # Absolute URLs (signed downloads, redirects) use the Worker's public host (X-Forwarded-Host).
+      - key: USE_X_FORWARDED_HOST
+        value: "True"
+      # Hops allowed to append X-Forwarded-For: Render's private network + Cloudflare (Worker subrequests and
+      # Render's own edge). The visitor IP is the rightmost hop outside these ranges (core/net.py).
+      - key: TRUSTED_PROXIES
+        value: "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,fc00::/7,173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22,2400:cb00::/32,2606:4700::/32,2803:f800::/32,2405:b500::/32,2405:8100::/32,2a06:98c0::/29,2c0f:f248::/32"
+      # Render free has no persistent disk: document files are stored in PostgreSQL (core.storage.DatabaseStorage).
+      - key: FILE_STORAGE
+        value: "database"
+      - key: ALLOW_DEMO_RESET
+        value: "True"
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.console.EmailBackend"
+      # SPA_DIST is deliberately NOT set (empty = off): the Worker serves the React app, Render serves only the API,
+      # /admin and /static. Optional later: FRONTEND_URL=https://omninotary.<account>.workers.dev (links in emails).

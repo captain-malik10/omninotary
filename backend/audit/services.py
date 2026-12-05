@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 def _client_ip(request):
-    # Proxy-aware and not spoofable: last X-Forwarded-For entry only from a trusted proxy, else REMOTE_ADDR (D74).
+    # Proxy-aware and not spoofable: rightmost untrusted X-Forwarded-For hop, only via a trusted proxy (D74, D79).
     return client_ip(request)
 
 

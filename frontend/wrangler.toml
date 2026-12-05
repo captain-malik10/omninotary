@@ -1,0 +1,25 @@
+# Cloudflare Worker: serves the React build and proxies the API to Render on ONE origin (DECISIONS D79).
+# Deploy:  cd frontend; npx wrangler login; npx wrangler deploy      (the [build] step runs `npm run build` first)
+# Local:   npx wrangler dev --var API_ORIGIN:http://127.0.0.1:8000
+name = "omninotary"
+main = "worker/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+# Deep links (/dashboard, /matters/12, ...) get index.html
+not_found_handling = "single-page-application"
+# Only these paths reach the Worker code (proxy); everything else is a static asset / SPA fallback.
+run_worker_first = ["/api/*", "/admin/*", "/static/*"]
+
+[vars]
+# Public base URL of the Render web service (no trailing slash). Not a secret.
+API_ORIGIN = "https://omninotary-api.onrender.com"
+
+[observability]
+enabled = true

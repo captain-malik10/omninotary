@@ -64,3 +64,21 @@ def user_fk(related_name="+", null=True, **kwargs):
         related_name=related_name,
         **kwargs,
     )
+
+
+class StoredFile(models.Model):
+    """File bytes kept in PostgreSQL, used by core.storage.DatabaseStorage when FILE_STORAGE=database (D79).
+
+    For hosts without a persistent disk (Render free): uploads and seeded documents survive restarts and redeploys.
+    Infrastructure table, not an API resource: bytes are only ever read through the signed /api/files/<token> view,
+    which checks tenant/role access on the owning DocumentVersion. Names follow the upload path
+    (tenants/<tenant id>/documents/<doc id>/v<n>-<uuid>.<ext>), so a tenant's files can be removed by prefix.
+    """
+
+    name = models.CharField(max_length=500, unique=True)
+    content = models.BinaryField()
+    size = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.size} B)"

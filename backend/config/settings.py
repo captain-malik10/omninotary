@@ -49,6 +49,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.ForwardedHostMiddleware",  # sanitises X-Forwarded-Host before anything calls get_host() (D79)
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",  # /static (admin, Swagger) and, if SPA_DIST is set, the React build
     "corsheaders.middleware.CorsMiddleware",
@@ -79,18 +80,31 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("DB_NAME", default="omninotary"),
-        "USER": env("DB_USER", default="omninotary"),
-        "PASSWORD": env("DB_PASSWORD", default=""),
-        "HOST": env("DB_HOST", default="localhost"),
-        "PORT": env("DB_PORT", default="5432"),
-        "CONN_MAX_AGE": env.int("DB_CONN_MAX_AGE", default=60),
-        "OPTIONS": {"connect_timeout": env.int("DB_CONNECT_TIMEOUT", default=5)},
+if env("DATABASE_URL", default=""):
+    # Hosted database (Render + Supabase, D79): one connection string, e.g. the Supabase *Session pooler* URL
+    # postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+    # TLS is required unless the URL itself says otherwise (?sslmode=...). Session mode keeps one server connection per
+    # client connection, so persistent connections (CONN_MAX_AGE) are safe; health checks drop ones the pooler closed.
+    _db = env.db_url("DATABASE_URL", engine="django.db.backends.postgresql")
+    _db.setdefault("OPTIONS", {})
+    _db["OPTIONS"].setdefault("sslmode", env("DB_SSLMODE", default="require"))
+    _db["OPTIONS"].setdefault("connect_timeout", env.int("DB_CONNECT_TIMEOUT", default=10))
+    _db["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+    _db["CONN_HEALTH_CHECKS"] = True
+    DATABASES = {"default": _db}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("DB_NAME", default="omninotary"),
+            "USER": env("DB_USER", default="omninotary"),
+            "PASSWORD": env("DB_PASSWORD", default=""),
+            "HOST": env("DB_HOST", default="localhost"),
+            "PORT": env("DB_PORT", default="5432"),
+            "CONN_MAX_AGE": env.int("DB_CONN_MAX_AGE", default=60),
+            "OPTIONS": {"connect_timeout": env.int("DB_CONNECT_TIMEOUT", default=5)},
+        }
     }
-}
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -117,6 +131,17 @@ if SPA_DIST and (Path(SPA_DIST) / "index.html").is_file():
     WHITENOISE_INDEX_FILE = True
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+# Where uploaded/generated document files live: "filesystem" (MEDIA_ROOT, default) or "database" (PostgreSQL via
+# core.storage.DatabaseStorage) for hosts without a persistent disk, e.g. Render free (D79).
+FILE_STORAGE = env("FILE_STORAGE", default="filesystem")
+STORAGES = {
+    "default": {
+        "BACKEND": "core.storage.DatabaseStorage"
+        if FILE_STORAGE == "database"
+        else "django.core.files.storage.FileSystemStorage"
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -226,8 +251,13 @@ SPECTACULAR_SETTINGS = {
 # --- CORS / CSRF ---
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
-# Peers allowed to set X-Forwarded-For (Nginx on the same host). See core/net.py.
+# Proxies allowed to set X-Forwarded-For: single IPs or CIDR ranges (Nginx on the same host by default; Render +
+# Cloudflare ranges in render.yaml). See core/net.py.
 TRUSTED_PROXIES = env.list("TRUSTED_PROXIES", default=["127.0.0.1", "::1"])
+# Behind the Cloudflare Worker (D79) the browser's host is *.workers.dev while Render sees *.onrender.com: honour the
+# Worker's X-Forwarded-Host so absolute URLs (signed downloads, redirects) point at the public origin. Still checked
+# against ALLOWED_HOSTS. Off by default (Nginx passes the real Host).
+USE_X_FORWARDED_HOST = env.bool("USE_X_FORWARDED_HOST", default=False)
 
 # --- Email ---
 # Console backend by default (emails printed to the server log). For real delivery set EMAIL_BACKEND to

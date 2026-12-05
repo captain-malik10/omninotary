@@ -90,7 +90,9 @@ docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md
 - Revenue in reports only for platform_admin, firm_admin, lawyer (D53).
 - API docs: regenerate `docs/openapi.yaml` (`manage.py spectacular --file ../docs/openapi.yaml --validate`) and
   `docs/postman_collection.json` (`python scripts/make_postman.py`) after API changes.
-- Deployment: `deploy/` + `docs/DEPLOYMENT.md` (Ubuntu 24.04, `setup_server.sh` idempotent). Shell scripts must stay LF
+- Deployment: `deploy/` + `docs/DEPLOYMENT.md` (Ubuntu 24.04, `setup_server.sh` idempotent).
+  Free permanent target (D79): `render.yaml` (API, `DATABASE_URL` = Supabase session pooler, `FILE_STORAGE=database`,
+  `seed_demo --if-empty` on start) + `frontend/wrangler.toml` / `frontend/worker/index.ts` (assets + /api proxy). Shell scripts must stay LF
   (`.gitattributes`). CI: `.github/workflows/tests.yml`.
 
 ## Frontend (final day)

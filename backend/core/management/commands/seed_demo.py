@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from core.demo_reset import reset_demo_data
-from core.demo_seed import DEMO_PASSWORD, seed_demo_data
+from core.demo_seed import DEMO_PASSWORD, demo_data_exists, restore_missing_demo_files, seed_demo_data
 
 
 class Command(BaseCommand):
@@ -11,8 +11,20 @@ class Command(BaseCommand):
         parser.add_argument(
             "--reset", action="store_true", help="Remove existing demo data first (requires ALLOW_DEMO_RESET=True)."
         )
+        parser.add_argument(
+            "--if-empty",
+            action="store_true",
+            help="Seed only when no demo tenant exists; otherwise keep the data untouched (safe on every start). "
+            "Missing demo files (no persistent disk) are re-created as placeholders.",
+        )
 
     def handle(self, *args, **options):
+        if options["if_empty"] and options["reset"]:
+            raise CommandError("--if-empty and --reset cannot be combined.")
+        if options["if_empty"] and demo_data_exists():
+            self.stdout.write("Demo data already present; skipping seed (--if-empty).")
+            restore_missing_demo_files(log=self.stdout.write)
+            return
         if options["reset"]:
             reset_demo_data(log=self.stdout.write)
         try:

@@ -217,8 +217,15 @@ class SignedFileView(APIView):
             actor=user,
             metadata={"version": version.version_number, "disposition": disposition},
         )
+        try:
+            fh = version.file.open("rb")
+        except FileNotFoundError:
+            from core.exceptions import WorkflowError
+
+            # Hosts without a persistent disk lose uploads on restart (D79): structured 404 instead of a 500.
+            raise WorkflowError("file_unavailable", "The stored file is no longer available.", status_code=404)
         response = FileResponse(
-            version.file.open("rb"),
+            fh,
             content_type=version.mime_type,
             as_attachment=disposition != "inline",
             filename=version.original_filename or f"document-v{version.version_number}",

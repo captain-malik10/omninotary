@@ -40,3 +40,29 @@ def test_reset_demo_requires_flag_and_confirmation(settings):
     settings.ALLOW_DEMO_RESET = True
     with pytest.raises(CommandError, match="--yes"):
         call_command("reset_demo")
+
+
+def test_seed_demo_if_empty_never_duplicates_and_restores_missing_files(settings):
+    """D79: `seed_demo --if-empty` runs on every Render start; it must not touch existing data, and it re-creates demo
+    files lost with an ephemeral disk."""
+    import io
+    from pathlib import Path
+
+    from documents.models import DocumentVersion
+
+    call_command("seed_demo", "--if-empty", stdout=io.StringIO())
+    users, versions = User.objects.count(), DocumentVersion.objects.count()
+    assert versions > 0
+
+    # Simulate a restart on a host without persistent disk: every media file is gone.
+    for v in DocumentVersion.objects.all():
+        Path(settings.MEDIA_ROOT, v.file.name).unlink()
+    out = io.StringIO()
+    call_command("seed_demo", "--if-empty", stdout=out)
+    assert "skipping seed" in out.getvalue() and f"Restored {versions}" in out.getvalue()
+    assert User.objects.count() == users and DocumentVersion.objects.count() == versions
+    assert all(Path(settings.MEDIA_ROOT, v.file.name).is_file() for v in DocumentVersion.objects.all())
+
+    # Plain seed_demo still refuses to seed twice.
+    with pytest.raises(CommandError, match="already exists"):
+        call_command("seed_demo", stdout=io.StringIO())

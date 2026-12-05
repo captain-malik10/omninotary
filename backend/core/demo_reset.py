@@ -77,6 +77,12 @@ def reset_demo_data(log=print):
         deleted["accounts.User"] = cur.rowcount
         cur.execute("DELETE FROM accounts_tenant WHERE id = ANY(%s)", [tenant_ids])
         deleted["accounts.Tenant"] = cur.rowcount
+        # File bytes kept in the database (FILE_STORAGE=database, D79): same tenants/<id>/ prefix as on disk
+        if tenant_ids:
+            cur.execute(
+                "DELETE FROM core_storedfile WHERE name LIKE ANY(%s)", [[f"tenants/{tid}/%" for tid in tenant_ids]]
+            )
+            deleted["core.StoredFile"] = cur.rowcount
         cur.execute("SET CONSTRAINTS ALL IMMEDIATE")  # surface any FK problem now, not at commit
         cur.execute("SET LOCAL omninotary.demo_reset = 'off'")
 

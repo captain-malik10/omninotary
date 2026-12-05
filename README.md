@@ -181,7 +181,10 @@ npm run test:e2e                  # starts (or reuses) Django on :8000 and Vite 
 - **Postman:** import [docs/postman_collection.json](docs/postman_collection.json), set `{{baseUrl}}` and run **Auth → Login**. The token is stored automatically, and the collection includes every PDF §6 path.
 
 ## Deployment
-See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers an Ubuntu 24.04 VPS, a DuckDNS domain, one idempotent `deploy/scripts/setup_server.sh`, Let's Encrypt, updates, backups and restore, and troubleshooting.
+See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. It covers three options:
+- **Free and permanent:** Supabase PostgreSQL, the Render API (`render.yaml`) and a Cloudflare Worker (`frontend/wrangler.toml`) that serves the React app and proxies `/api` on one origin.
+- **Ubuntu 24.04 VPS:** a DuckDNS domain, one idempotent `deploy/scripts/setup_server.sh`, Let's Encrypt, updates, backups and restore, and troubleshooting.
+- **Temporary demo** from a Windows PC through a Cloudflare quick tunnel.
 The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md](docs/DATABASE.md)**.
 
 ## Limitations & mock integrations
@@ -192,8 +195,8 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
 - **Email:** console backend by default; SMTP is configurable from `.env` (see *Email* above).
 - **Incomplete / honest status:**
-  - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`).
-  - **No demo video** is included.
+  - **Live VPS deployment is not online.** All configuration and the step-by-step guide are included (`deploy/`, `docs/DEPLOYMENT.md`). The free Render + Supabase + Cloudflare setup is ready to deploy; the Render service sleeps when idle (first request about 1 minute).
+  - **The demo video is not committed.** `scripts/record_demo_video.cjs` records it from a running instance.
   - **Browser tests are a focused suite** (10 Playwright tests: key journeys, session, responsive layout, accessibility), not exhaustive UI coverage. The CI `e2e` job is non-blocking until it has run green on GitHub.
   - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and live updates use 20 s polling, not push.
 - **Demo data** is fully synthetic. No real people, national IDs or legal documents are included.

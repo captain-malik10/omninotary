@@ -1073,3 +1073,39 @@ def seed_demo_data(log=print):
     s = Seeder(log)
     s.run()
     return s
+
+
+def demo_data_exists():
+    return Tenant.objects.filter(slug__in=DEMO_TENANT_SLUGS).exists()
+
+
+def restore_missing_demo_files(log=print):
+    """Re-create demo document files that are missing from storage (D79).
+
+    Hosts without a persistent disk (Render free) lose MEDIA_ROOT on every restart/redeploy while the database keeps
+    the DocumentVersion rows. For the synthetic demo tenants only, each missing file is replaced by a clearly labelled
+    placeholder PDF at the same path so previews/downloads keep working. Real tenants are never touched.
+    """
+    from django.core.files.storage import default_storage
+
+    from documents.models import DocumentVersion
+
+    restored = 0
+    versions = DocumentVersion.objects.filter(tenant__slug__in=DEMO_TENANT_SLUGS).select_related("document")
+    for v in versions.iterator():
+        name = v.file.name
+        if not name or default_storage.exists(name):
+            continue
+        body = (
+            f"The original demo file for '{v.document.title}' (version {v.version_number}) was not on disk: the free "
+            "hosting tier has no persistent storage, so files are lost when the server restarts. This placeholder was "
+            "generated automatically. Run `manage.py reset_demo --yes --reseed` to regenerate the full demo set."
+        )
+        content = pdf(v.document.title, body) if v.mime_type == "application/pdf" else body.encode()
+        saved = default_storage.save(name, ContentFile(content))
+        if saved != name:  # storage picked another name; point the row at it (metadata only, not a new version)
+            DocumentVersion.objects.filter(pk=v.pk).update(file=saved)
+        restored += 1
+    if restored:
+        log(f"Restored {restored} missing demo file(s) with placeholders.")
+    return restored
