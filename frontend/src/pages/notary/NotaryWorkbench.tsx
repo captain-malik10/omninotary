@@ -9,7 +9,7 @@ import { DataTable } from "../../components/DataTable";
 import { StatusPill } from "../../components/StatusPill";
 import { Button, Card, Input, KV, PageHeader, Select, Spinner, Textarea } from "../../components/ui";
 import { ConfirmDialog, Drawer, Modal, Tabs } from "../../components/overlays";
-import { BlockedActionAlert, Chip, DemoBadge } from "../../components/misc";
+import { BlockedActionAlert, Chip, DemoBadge, LiveIndicator } from "../../components/misc";
 import { AppointmentActions, DocButtons, UploadDialog, useStaff, DOC_CATEGORIES } from "../../components/domain";
 import { toast } from "sonner";
 
@@ -26,7 +26,8 @@ export function NotaryWorkbench() {
   return (
     <div>
       <PageHeader title={isAssistant ? "Appointments & identity" : "Notary workbench"}
-        subtitle="Pending requests, identity checks, notarial acts and the append-only journal." />
+        subtitle="Pending requests, identity checks, notarial acts and the append-only journal."
+        actions={<LiveIndicator prefixes={["/appointments", "/identity-checks", "/notarial-acts", "/journal-entries", "/documents"]} />} />
       <Tabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === "appointments" && <AppointmentsTab />}
       {tab === "identity" && <IdentityTab canReview={!isAssistant} />}

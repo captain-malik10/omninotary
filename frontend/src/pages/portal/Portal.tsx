@@ -9,7 +9,7 @@ import { DataTable } from "../../components/DataTable";
 import { StatusPill } from "../../components/StatusPill";
 import { Button, Card, Input, KV, PageHeader, Select, Spinner, StatCard, Textarea } from "../../components/ui";
 import { ConfirmDialog, Modal } from "../../components/overlays";
-import { DemoBadge, FileUpload, Timeline } from "../../components/misc";
+import { DemoBadge, FileUpload, LiveIndicator, Timeline } from "../../components/misc";
 import { DocButtons, UploadDialog } from "../../components/domain";
 import { SlotPicker } from "../../components/SlotPicker";
 import { toast } from "sonner";
@@ -27,7 +27,7 @@ export function PortalOverview() {
   const openReq = (requests.data ?? []).filter((r) => r.status === "requested");
   return (
     <div>
-      <PageHeader title={`Welcome, ${user?.full_name}`} subtitle={user?.tenant?.name} actions={<Link to="/portal/bookings"><Button icon={<CalendarPlus className="h-4 w-4" />}>Book a service</Button></Link>} />
+      <PageHeader title={`Welcome, ${user?.full_name}`} subtitle={user?.tenant?.name} actions={<><LiveIndicator prefixes={["/portal/"]} /><Link to="/portal/bookings"><Button icon={<CalendarPlus className="h-4 w-4" />}>Book a service</Button></Link></>} />
       <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Upcoming bookings" value={upcoming.length} />
         <StatCard label="Identity status" value={<StatusPill status={me.data?.identification_status} />} tone="warning" />

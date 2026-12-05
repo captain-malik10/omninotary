@@ -9,7 +9,7 @@ import { DataTable } from "../../components/DataTable";
 import { StatusPill } from "../../components/StatusPill";
 import { Button, Card, Input, KV, PageHeader, Select, Spinner, Textarea } from "../../components/ui";
 import { ConfirmDialog, Modal, Tabs } from "../../components/overlays";
-import { BlockedActionAlert, Chip } from "../../components/misc";
+import { BlockedActionAlert, Chip, LiveIndicator } from "../../components/misc";
 import { DocButtons, UploadDialog, useStaff } from "../../components/domain";
 
 const CATEGORIES = ["corporate", "litigation", "property", "family", "employment", "probate", "immigration", "other"];
@@ -23,6 +23,7 @@ export function MattersList() {
     <div>
       <PageHeader title="Lawyer workbench" subtitle="Matters, deadlines, tasks and document folders."
         actions={<>
+          <LiveIndicator prefixes={["/matters", "/tasks", "/deadlines", "/approvals"]} />
           <Link to="/lawyer/reviews"><Button variant="secondary">My reviews &amp; approvals</Button></Link>
           <Button icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>New matter</Button>
         </>} />

@@ -7,7 +7,7 @@ import { label, money } from "../../lib/format";
 import { useAuth } from "../../lib/auth";
 import { STATUS_HEX } from "../../components/StatusPill";
 import { Button, Card, ErrorState, Input, PageHeader, Spinner, StatCard } from "../../components/ui";
-import { DemoBadge } from "../../components/misc";
+import { DemoBadge, LiveIndicator } from "../../components/misc";
 import { toast } from "sonner";
 
 const PALETTE = ["#0047b8", "#00aeff", "#38bdf8", "#6366f1", "#10b981", "#f59e0b", "#ef4444", "#94a3b8"];
@@ -31,6 +31,7 @@ export function Dashboard() {
           <div className="flex flex-wrap items-end gap-2">
             <Input label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             <Input label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <LiveIndicator prefixes={["/reports/overview"]} />
             <Button variant="secondary" icon={<Download className="h-4 w-4" />} onClick={exportCsv}>Export CSV</Button>
           </div>
         } />

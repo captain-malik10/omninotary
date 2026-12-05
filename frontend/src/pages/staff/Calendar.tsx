@@ -8,6 +8,7 @@ import { STATUS_HEX, StatusPill } from "../../components/StatusPill";
 import { Button, Input, PageHeader, Select, Textarea } from "../../components/ui";
 import { Modal } from "../../components/overlays";
 import { AppointmentActions, useStaff } from "../../components/domain";
+import { LiveIndicator } from "../../components/misc";
 
 /** Week view of appointments, filterable per notary, coloured by status. */
 export function CalendarPage() {
@@ -27,6 +28,7 @@ export function CalendarPage() {
     <div>
       <PageHeader title="Calendar" subtitle="Week view (Saturday–Friday). Confirmed and rescheduled slots are protected against double-booking."
         actions={<>
+          <LiveIndicator prefixes={["/appointments"]} />
           <Select aria-label="Notary" className="w-52" value={notary} onChange={(e) => setNotary(e.target.value)} placeholder="All notaries"
             options={(notaries.data ?? []).map((n) => ({ value: n.id, label: n.full_name }))} />
           <Button variant="secondary" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft className="h-4 w-4" /></Button>

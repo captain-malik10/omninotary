@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { useLastUpdated } from "../lib/hooks";
 import { AlertOctagon, FlaskConical, UploadCloud } from "lucide-react";
 import type { ApiError } from "../lib/api";
 import { dt, label } from "../lib/format";
@@ -112,3 +113,16 @@ export function Chip({ children, className }: { children: ReactNode; className?:
 }
 
 export const humanAction = (a: string) => label(a.split(".").slice(-1)[0]);
+
+/** "Updated just now / 12 s ago" with a live dot; data refreshes every 20 s (paused when the tab is hidden). */
+export function LiveIndicator({ prefixes }: { prefixes: string[] }) {
+  const { latest, fetching } = useLastUpdated(prefixes);
+  const secs = latest ? Math.max(0, Math.round((Date.now() - latest) / 1000)) : null;
+  const text = fetching ? "Updating…" : secs === null ? "Loading…" : secs < 5 ? "Updated just now" : secs < 120 ? `Updated ${secs} s ago` : `Updated ${Math.round(secs / 60)} min ago`;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800" aria-live="polite" data-testid="live-indicator">
+      <span className={`h-2 w-2 rounded-full ${fetching ? "animate-pulse bg-brand" : "bg-success"}`} aria-hidden />
+      {text}
+    </span>
+  );
+}

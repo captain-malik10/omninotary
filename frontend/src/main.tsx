@@ -13,7 +13,7 @@ import { AuthProvider } from "./lib/auth";
 import App from "./App";
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 15_000, refetchOnWindowFocus: false } },
+  defaultOptions: { queries: { retry: 1, staleTime: 10_000, refetchOnWindowFocus: true, refetchIntervalInBackground: false } },
 });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

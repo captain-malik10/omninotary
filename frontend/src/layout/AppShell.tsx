@@ -74,7 +74,7 @@ function NotificationBell() {
   const { data } = useQuery({
     queryKey: ["/notifications/unread-count"],
     queryFn: () => getOne<{ unread: number }>("/notifications/unread-count"),
-    refetchInterval: 30000,
+    refetchInterval: 20000,
   });
   const n = data?.unread ?? 0;
   return (
