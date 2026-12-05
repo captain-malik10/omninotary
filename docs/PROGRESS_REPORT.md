@@ -1,98 +1,71 @@
-# Progress report — Part 3 (demo data, API docs, deployment, CI, documentation)
+# Progress report — final day (frontend)
 
-Date: 2026-12-03 · Status: **Steps 0–6 complete. 41/41 tests pass.** Stopped as instructed (no frontend yet).
+Date: 2026-12-05 · Status: **every PDF §4 screen is built and loads real data. Backend 41/41 tests pass. Frontend typecheck and build pass with zero errors.**
 
-## Step 0 — verification ⚠
-- `backend/.env` still has an **empty `DB_PASSWORD`**, so `scripts\setup_db.ps1` has not run against your PostgreSQL on port 7000 (or it wrote somewhere else).
-  Connecting to port 7000 failed with `fe_sendauth: no password supplied`.
-- **Fallback, as instructed:** the private PostgreSQL 18 test cluster (127.0.0.1:7001, session scratchpad).
-  - `migrate` applied the new `notary 0004` migration.
-  - **38 passed** before any changes; **41 passed** at the end (`41 passed in 11.20s`).
-- To use your own server, run `powershell -ExecutionPolicy Bypass -File scripts\setup_db.ps1` in `backend/`. Then run `migrate`, `pytest` and `seed_demo`.
+## Step 0 — setup
+- **Deploy SSH key:** `~/.ssh/omninotary_deploy` (ed25519, no passphrase). Public key:
+  `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINDKOv3RSrfQAMU0smGzLWq8CCSnyef7FbRN8UF/CDlz omninotary-deploy`
+- **GitHub: ⚠ push failed.**
+  - The branch is renamed to `main` and `origin` = https://github.com/captain-malik10/omninotary.git, but every push returns *"Repository not found"*.
+  - Either the repo doesn't exist or the Windows credential manager's GitHub account can't see it, and `gh` isn't installed (D63).
+  - All commits are local on `main`. History is verified clean: `docs/assignment.pdf` and `.env` are in no commit.
+- **Swagger:** drf-spectacular-sidecar is set to `SIDECAR`, so Swagger assets are self-hosted (verified: `/api/docs/` loads `/static/drf_spectacular_sidecar/…`).
+- **Database:** `backend/.env` still has an empty `DB_PASSWORD`, so I used the private PostgreSQL 18 cluster on 127.0.0.1:7001. `reset_demo --yes --reseed` gave fresh demo data for today, and pytest returned **41 passed**.
 
-## Commits (Part 3)
-| Hash | Message |
-|------|---------|
-| d79c49f | fix(reports): revenue visible only to platform admin, firm admin and lawyer |
-| d51cc79 | feat(demo): seed_demo and reset_demo with video stories A and B |
-| bd128a6 | docs(api): OpenAPI export and Postman v2.1 collection |
-| e64035f | deploy: Nginx, Gunicorn, systemd, reminders timer, backups and provisioning script |
-| 75d29f2 | ci: GitHub Actions running pytest against a PostgreSQL 16 service with btree_gist |
-| bf6d0ec | docs: README, database ERD and integrity notes |
-| (this)  | docs: part 3 report, requirements status |
+## Step 1 — branding (docs/BRANDING.md)
+- **Logos:** the official OmniTeckno logo and mark (omniteckno.com) and the OmniOS icon (omnios.us), in `frontend/src/assets/brand/`.
+- **Colours:** taken from omniteckno.com `main.css` and cross-checked with Pillow: `#00AEFF`, `#00BFFF`, `#38BDF8`, `#0047B8`, navy `#060B14`, `#0B1322` and `#1A2844`, plus success, warning and error.
+- **Fonts:** Inter and Poppins, self-hosted with @fontsource.
 
-## Step 1 — revenue visibility (D53)
-- `/api/reports/overview` and `/api/reports/export` include `revenue` only for **platform_admin, firm_admin and lawyer**.
-- Notary and assistant get the same operational metrics with `revenue_visible: false` and no revenue rows in the CSV.
-- Test: `test_revenue_visible_only_to_admin_and_lawyer`.
+## Step 2 — frontend foundation
+- **Stack:** Vite 6, React 18 and TypeScript (strict), with Tailwind v4 brand tokens in `src/theme.css`, plus the requested libraries.
+- **Auth:** the access token lives in memory and the refresh token in localStorage, with one silent refresh on 401. There are login, client registration (firm slug), accept-invite and forgot/reset pages, all branded.
+- **Shell:** a role-based sidebar that becomes a drawer on mobile, a notification bell with unread count, a user menu, route guards, a role home redirect, and a "no legal validity" demo banner.
+- **Components:**
+  - Button, inputs, FileUpload (type and 10 MB check), Card, StatCard and StatusPill (one colour map for every status).
+  - DataTable: search, sort, pagination, empty/loading/error states, and stacked cards on mobile.
+  - Tabs, accessible Modal/Drawer, ConfirmDialog with a reason field, Timeline and DemoBadge (DEMO / TEST MODE).
+  - **BlockedActionAlert**, which shows the 409 `{"error":{code,message,details}}` with every item in `details.missing`.
+- **Backend additions:**
+  - `?page_size=` (up to 500), used by the client-side tables.
+  - `GET /api/public/{slug}/slots`, which merges free slots across notaries.
 
-## Step 2 — demo data (D54–D56)
-`manage.py seed_demo` (about 10 s) and `manage.py reset_demo --yes [--reseed]`. Every demo account's password is `Demo@12345`.
+## Step 3 — screens (all commits are local)
+| Priority | Screens |
+|----------|---------|
+| P1 Notary workbench | Today/pending/upcoming appointments with confirm (notary + fee), reschedule, reject, return-for-evidence and cancel (reasons required). ID-check queue with signed evidence preview and Verify / Reject (reason) / Simulate (DEMO). Acts: create from an appointment, attach or upload evidence, start, **Complete** (blocked alert, or success with the NJ reference and DEMO e-signature badge), correction. Read-only journal with linked corrections and snapshots. Document review. |
+| P2 Lawyer workbench | Matter list with deadline and overdue strips. Matter detail tabs: overview with workflow actions (conflict check, assign lawyer, open, submit review, close with the blocked alert, archive), parties, conflict check run/resolve, tasks (priority, due date, comments, transitions, review approve/send back), deadlines, documents (folders, upload, versions, new version, preview/download), approvals, messages including internal notes, invoices. "My reviews & approvals" page. |
+| P3 Firm admin dashboard | Stat cards plus recharts (appointments by status, revenue paid/refunded/net with a TEST MODE badge, notarial volume, workload per staff member), alerts, date filters and CSV export. Notaries and assistants get operational metrics without revenue. |
+| P4 Client portal | Overview with status timeline and next steps; bookings via free slots, with cancel; identity upload and history; matters; documents with requested uploads and signed downloads; invoices with **Pay (TEST MODE)** and receipt download; messages; notifications. |
+| P5 Public | `/` home, `/f/:slug` service directory with the appointment request form (slots, consent, up to 5 files), and a success page. |
+| P6 | Week calendar per notary, coloured by status, with transitions and new appointment. Client intake (individual/business, consents) with list, search and detail. Template editor (fields, render, submit review, approve, export PDF). Staff invoices (lines from services with discount and tax, issue, pay test mode, refund, void). Reports and audit log (filters, CSV). Settings (profile, users and invitations, offices, services and pricing, availability, jurisdiction JSON). Platform tenants. Notifications page. |
 
-| Tenant | Content |
-|--------|---------|
-| Benadir Notary & Law Chambers (`benadir`) | Users: 1 firm admin, 2 notaries, 2 lawyers, 1 assistant, 4 portal clients. Mogadishu office with a Sat–Thu working week. 6 services in USD (4 from the PDF catalog, 1 configurable local "Land title transfer attestation", 1 consultation). 19 clients with consents; identity checks verified, pending, rejected (with reasons) and expired. 63 appointments (−30 to +14 days, every status). 26 completed acts with journal entries **NJ-2026-000001…026**, demo e-signature and seal records, and correction **000027**. 7 matters (archived, closed, open with an overdue deadline and task, Story B1, Story B2, intake, resolved conflict). Versioned PDFs (v1/v2). Messages, including internal notes. 11 invoices (paid, partially paid, unpaid and overdue, refunded, draft) with test-mode payments and receipt PDFs. Document requests, templates, notifications and audit events. |
-| Horizon Legal Partners (`horizon`) | Users: admin, notary, lawyer, 1 client. Data: 1 matter, a confidential document, 1 invoice, 1 appointment. Used to prove isolation (verified through the API: Horizon sees 1 client and 1 matter). |
-| Platform | `platform.admin@example.com` |
+## Step 4 — quality gates
+- `npm run typecheck` reports **0 errors**, and `npm run build` succeeds (~1 MB JS, ~293 KB gzip).
+- **Dev server:** `/` returns 200, a deep link like `/notary` returns 200 (SPA fallback), and `/api` is proxied to Django. Login through the proxy works.
+- **Endpoints per role:** with the backend running, I verified through the API that every endpoint each main screen calls returns 200 for notary1 (13), lawyer1 (13), admin (14), client.d (13) and the platform admin (3). The public services and slots endpoints work too.
+- **Isolation:** a Horizon admin sees only Horizon's 1 client, 1 matter and 1 invoice. A Benadir matter returns **404**, nothing leaks, and the audit log shows only Horizon's tenant.
+- **Revenue:** notary1 gets `revenue_visible: false`.
+- **Story A, through the same endpoints the UI uses:**
+  1. Complete is refused with 409 `[identity_not_verified, missing_required_documents]`.
+  2. Verify the ID, then upload the original document attached to the act.
+  3. Complete succeeds as **NJ-2026-000028**, and the signed inline preview returns 200 `application/pdf`.
+- **Story B:** MAT-2026-0004 opens. Closing MAT-2026-0005 is refused with 409 `[open_tasks, approvals_not_approved]`. After lawyer2 approves the task and the approval, it **closes**.
+- **Portal payment:** the client pays a partially paid invoice in test mode and receives receipt `RCT-…`.
+- Afterwards, the demo data was reset and reseeded so the stories are ready to show again.
 
-- **Story A** (verified through the API): `POST /complete` returns 409 with `[identity_not_verified, missing_required_documents]`. After verifying the ID and uploading the original document, completion produces NJ-2026-000028.
-- **Story B:**
-  - **MAT-2026-0004** is in `conflict_check` with a clear check and a lawyer assigned, ready to open.
-  - **MAT-2026-0005** is `in_review`; closing is blocked by one task in review and one pending approval, both assigned to lawyer2.
-- **reset_demo safety (D54):**
-  - Migration `notary 0004` lets the journal trigger accept a DELETE **only** inside one transaction that sets `SET LOCAL omninotary.demo_reset='on'`.
-  - It is gated by `ALLOW_DEMO_RESET=True` and `--yes`, and touches only the demo tenants and the demo platform admin.
-  - UPDATE and TRUNCATE stay blocked. A normal DELETE is still refused, even for the postgres superuser (verified with psql and covered by tests).
-- `docs/DEMO_ACCOUNTS.md`: an accounts table plus step-by-step UI click paths and equivalent API calls for Story A and Story B.
+## Not done / honest limitations
+- **GitHub push.** Create the empty repo `captain-malik10/omninotary` (or grant access), then run `git push -u origin main`.
+- **Live deployment:** not done, as instructed. The files and guide are ready.
+- **Screenshots and the 5–10 minute recording:** not done.
+- **Frontend tests:** there are no automated browser (E2E) tests. The UI was verified by strict typecheck, a production build and endpoint checks per role, not by clicking through a browser.
+- **Minimal P6 screens:** no drag-and-drop calendar, no rich-text template editor, and previews open the signed URL in a new tab.
+- **Your PostgreSQL on port 7000:** still not set up (`backend/.env` `DB_PASSWORD` is empty). Run `backend\scripts\setup_db.ps1`.
 
-## Step 3 — API documentation
-- `docs/openapi.yaml`: drf-spectacular, 0 errors.
-- `docs/postman_collection.json`: Postman v2.1, 35 requests.
-  - Has a `{{baseUrl}}` variable, collection-level Bearer auth (`{{accessToken}}`), and a Login test script that stores the access and refresh tokens.
-  - Covers every PDF §6 path plus workflow extras.
-  - Generator: `backend/scripts/make_postman.py`.
-
-## Step 4 — deployment (Ubuntu 24.04, Nginx + Gunicorn + PostgreSQL, DuckDNS, certbot)
-- **`deploy/nginx/omninotary.conf`:**
-  - Serves the SPA from `frontend/dist` with the `try_files … /index.html` fallback and long-cached `/assets/`.
-  - Proxies `/api/` and `/admin/` to the Gunicorn socket and serves `/static/`. `/media/` returns 404, so media is never served directly.
-  - `client_max_body_size 12M`, gzip, and security headers (CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy).
-- **App server:**
-  - `deploy/gunicorn/gunicorn.conf.py`: unix socket, gthread workers, umask 007.
-  - `deploy/systemd/omninotary.service`: runs as the unprivileged `omninotary` user, `Restart=on-failure`, `EnvironmentFile=backend/.env`, with hardening.
-  - `omninotary-reminders.service/.timer`: runs `send_reminders` every hour.
-- **Backups:**
-  - `deploy/scripts/backup.sh`: `pg_dump -Fc` plus a media tarball, timestamped, keeps 14 days.
-  - `restore.sh`: asks for confirmation and takes a safety dump first.
-  - `deploy/cron/omninotary-backup`: nightly at 02:30.
-- **Provisioning:**
-  - `deploy/scripts/setup_server.sh` is idempotent and does everything in order: packages, Node 20, app user, clone/pull, PostgreSQL role, database and btree_gist (also in template1), `.env` with generated secrets, venv, migrate, collectstatic, `check --deploy`, seed_demo, frontend build (or a placeholder page), Nginx, systemd, cron, UFW, certbot.
-  - All scripts pass `bash -n`, are executable in git, and `.gitattributes` forces LF line endings.
-- `backend/.env.production.example`: `DEBUG=False`, the domain in ALLOWED_HOSTS, CORS and CSRF, SSL redirect, HSTS, private media root.
-- `docs/DEPLOYMENT.md`: VPS, DuckDNS, provisioning, HTTPS, updates, demo reset, backup and restore, operations, troubleshooting, security checklist.
-
-## Step 5 — CI
-`.github/workflows/tests.yml` runs on every push and pull request:
-1. Starts a PostgreSQL 16 service and enables `btree_gist` in the database and `template1`.
-2. Runs `check` and `makemigrations --check`.
-3. Runs `migrate` and checks that the constraint and trigger exist.
-4. Runs pytest (JUnit artifact) and OpenAPI validation.
-
-The workflow has not run yet because there is no GitHub remote.
-
-## Step 6 — documentation
-- `docs/DATABASE.md`: Mermaid `erDiagram` of all models, plus notes on tenancy, the exclusion constraint, the journal trigger (including the reset exception) and other integrity rules.
-- `README.md`: title, Mermaid architecture diagram, tech stack, features mapped to the brief, security and tenant isolation, local run, demo accounts, tests, API docs, deployment, **Limitations & mock integrations**, and a Screenshots placeholder.
-- `CLAUDE.md` and `docs/REQUIREMENTS.md` are updated: SEC-10/11/12, INT-2 and SUB-2/3/4/6 are done; SUB-7 has its files done but no running server yet; SUB-5 and S-1…S-6 wait for the frontend.
-
-## Tests
+## Run it
+```powershell
+# terminal 1 — backend (after setup_db.ps1, or with ENV_FILE pointing at another .env)
+cd backend; .\.venv\Scripts\python.exe manage.py runserver
+# terminal 2 — frontend
+cd frontend; npm install; npm run dev     # http://localhost:5173  (all demo passwords: Demo@12345)
 ```
-41 passed in 11.20s   (tests/test_auth.py 7 · test_demo.py 2 · test_scenarios.py 10 · test_security.py 22)
-```
-
-## Incomplete / needs you
-1. **Your PostgreSQL on port 7000 is still not set up.** Run `scripts\setup_db.ps1` with the real postgres password, then `migrate`, `pytest` and `seed_demo`.
-2. **React frontend** (PDF §4 screens) is not built yet. Until then, Nginx serves a placeholder page.
-3. **Live deployment:** create the VPS and DuckDNS domain, then run `setup_server.sh` (docs/DEPLOYMENT.md). The files have not been run on a real Ubuntu host from here.
-4. **GitHub:** create a repository, `git remote add origin …`, and push. The workflow then runs automatically.
-5. Screenshots and the 5–10 minute demo recording, after the frontend exists (stories in docs/DEMO_ACCOUNTS.md).

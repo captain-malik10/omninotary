@@ -26,7 +26,7 @@ flowchart LR
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React + Vite + Tailwind *(Part 4 — not built yet; placeholder page is served)* |
+| Frontend | React 18 + TypeScript + Vite 6, Tailwind v4 (OmniTeckno brand tokens), react-router, TanStack Query, axios, react-hook-form + zod, recharts, lucide, sonner; self-hosted Inter/Poppins |
 | API | Python 3.13, Django 5.2 LTS, Django REST Framework, simplejwt (+ blacklist), drf-spectacular, django-filter, django-cors-headers, django-environ |
 | Database | PostgreSQL 16/18 (ArrayField, GIN index, `btree_gist` exclusion constraint, PL/pgSQL triggers) |
 | Documents | ReportLab (watermarked PDFs), sha256-hashed immutable versions |
@@ -80,7 +80,30 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_db.ps1   # creates role/d
 ```
 On Linux/macOS, use `python3 -m venv .venv`, create the database as in `deploy/scripts/setup_server.sh` (step 5), and run `python manage.py migrate`.
 
-**Frontend:** placeholder. The React (Vite + Tailwind) app will live in `frontend/` (`npm install && npm run dev`).
+**Frontend** (Node 20+; a second terminal, with the backend running on :8000):
+```powershell
+cd frontend
+npm install
+npm run dev          # http://localhost:5173 — /api is proxied to http://127.0.0.1:8000
+npm run typecheck    # tsc --noEmit (strict)
+npm run build        # production build → frontend/dist (served by Nginx in deployment)
+```
+
+| Route | Screen (PDF §4) | Who |
+|-------|-----------------|-----|
+| `/`, `/f/:slug` | Public home, service directory, appointment request form (free slots) | anyone |
+| `/login`, `/register`, `/accept-invite`, `/forgot-password` | Branded auth | anyone |
+| `/dashboard` | Firm admin dashboard: workload, revenue (TEST MODE), alerts, charts, CSV | staff (revenue: admin/lawyer) |
+| `/notary` | Notary workbench: requests & actions, ID-check queue, acts (complete with blocked-action alert), journal, document review | notary, admin, assistant (no acts) |
+| `/lawyer`, `/matters/:id`, `/lawyer/reviews` | Lawyer workbench: matters with tabs (parties, conflicts, tasks, deadlines, documents & versions, approvals, messages, invoices) | lawyer, admin, assistant |
+| `/calendar` | Week calendar per notary, coloured by status | staff |
+| `/clients` | Intake, client list/detail with ID status, consents, linked matters | staff |
+| `/templates` | Template editor: fields, draft render, review/approval, final PDF export | staff |
+| `/invoices` | Invoices from services with discount/tax, issue, pay (test mode), refund | staff |
+| `/reports` | Reports & audit log (filters, CSV) | firm admin |
+| `/settings` | Profile, users & invitations, offices, services/pricing, availability, jurisdiction JSON | staff |
+| `/platform/tenants` | Tenants and plans | platform admin |
+| `/portal/*` | Client portal: overview timeline, bookings, identity, matters, documents & requested uploads, invoices (Pay TEST MODE, receipts), messages | client |
 
 ## Demo accounts
 Every demo account uses the password **`Demo@12345`**. The two tenants are *Benadir Notary & Law Chambers* and *Horizon Legal Partners*. Accounts and the video click paths (Story A: notary, Story B: legal) are in
@@ -109,13 +132,16 @@ The database design (ER diagram, constraint, trigger) is in **[docs/DATABASE.md]
 - **E-signature and remote notarization:** `DemoESignatureAdapter` only produces a reference. `remote_demo` mode is **not** remote online notarization. Signature records are `legally_compliant=false`.
 - **No legal validity is claimed:** generated PDFs carry "DEMO — not a legally valid notarization". Jurisdiction rules (retention, e-signature recognition, ID validity) are configurable in `Tenant.jurisdiction_settings`.
 - **Email:** console backend; reset and invitation links are printed to the log.
-- **Incomplete:**
-  - The **React frontend** (the PDF §4 screens) is not built yet; the API serves every screen's data.
-  - No live deployment yet: the deployment files are ready, but a running server, screenshots and the demo video are still to be done.
+- **Incomplete / honest status:**
+  - **No live deployment yet.** The deployment files are ready (`docs/DEPLOYMENT.md`) but have not been run on a VPS, so there is no public URL, screenshots or demo video yet.
+  - **Frontend testing:** the frontend passes strict typecheck and production build, and every endpoint each main screen calls was verified against the running API for notary, lawyer, firm admin, client and platform admin, including Stories A and B end-to-end. There are no automated browser (E2E) tests or visual regression tests.
+  - **UI scope:** P6 screens (calendar, templates, invoices, reports, settings, tenants) are functional but intentionally minimal. There's no drag-and-drop calendar, no rich-text template editor, no in-app PDF viewer (preview opens the signed URL in a new tab), and no live polling except the notification badge (30 s).
+  - **Email:** reset and invitation links are printed to the server console (console email backend).
+  - **Bundle:** a single ~1 MB JS bundle (≈290 KB gzip). Route-level code splitting was not done.
 - **Demo data** is fully synthetic. No real people, national IDs or legal documents are included.
 
 ## Screenshots
-*Placeholder — screenshots of the public directory, dashboards, notary and lawyer workbenches and the client portal will be added once the frontend is built.*
+*Placeholder — screenshots will be added after deployment. Branding sources: [docs/BRANDING.md](docs/BRANDING.md).*
 
 | Screen | Image |
 |--------|-------|

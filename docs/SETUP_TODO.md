@@ -39,3 +39,18 @@ Schedule it hourly (Windows Task Scheduler, or cron/systemd timer on Ubuntu in P
   It is disposable; it is not your server. You can ignore it.
 - The venv's "Could not find platform independent libraries <prefix>" warning is harmless.
 - To recreate the venv: `py -3.13 -m venv .venv; .\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+
+## GitHub (final day)
+Pushing to `https://github.com/captain-malik10/omninotary.git` failed with "Repository not found" (repo missing or the
+Windows credential manager account has no access; `gh` CLI not installed). Create an **empty** repository with that name
+on github.com (no README/licence), then:
+```powershell
+cd C:\Users\MALIK\Desktop\omninotary
+git push -u origin main
+```
+History is clean (no `docs/assignment.pdf`, no `.env`). CI (.github/workflows/tests.yml) runs on the first push.
+
+## Frontend
+```powershell
+cd frontend; npm install; npm run dev    # http://localhost:5173, needs the backend on :8000
+```

@@ -71,16 +71,16 @@ Horizon has one client, matter, document, invoice and appointment, so you can sh
 - The notarial act is *in progress*.
 - The identity check is **PENDING** (passport DEMO-ID-…). ID evidence is attached; the **original document is missing**.
 
-**UI click path** (Part 4 frontend; the screens follow PDF §4):
-1. Log in as **notary1@benadir.example.com** and open **Notary workbench**.
-2. Under *Today*, open Demo Client A's affidavit appointment, then its act, and click **Complete act**.
-   It is **blocked** with: "Client identity is not verified (status: pending)" and "Missing required evidence: original_document".
-3. Open the **ID checks** tab and select Demo Client A's pending passport check.
-   Preview the evidence (a 5-minute signed link), then click **Verify**. The status becomes verified, with reviewer, time and expiry (+365 days).
-4. Back on the act, choose **Attach document**, upload any small PDF with category *Original document*, and it appears as evidence.
-5. Click **Complete act**. It succeeds and shows journal reference **NJ-2026-000028**, a *DEMO e-signature — not legally compliant* badge, and the appointment becomes *Completed*.
-6. Open **Act journal** to see the new entry at the top, alongside the earlier correction entry 000027 → 000002. Entries are read-only; corrections create new entries.
-7. Optionally, log in as **client.a@benadir.example.com** and open **Portal → Timeline**: appointment confirmed → identity verified → act completed.
+**UI click path** (frontend: `http://localhost:5173`, or the deployed domain):
+1. Log in as **notary1@benadir.example.com**. You land on the **Notary workbench**.
+2. On the **Appointments** tab, choose *Today*: Demo Client A's *Affidavit* is **Confirmed**.
+3. Open the **Notarial acts** tab, filter to *In progress*, open Demo Client A's act and click **Complete act**.
+   The red **blocked-action alert** lists "Client identity is not verified (status: pending)" and "Missing required evidence: original_document."
+4. Open the **ID checks** tab (pending queue). On Demo Client A's passport row, click **Preview evidence**, which opens a 5-minute signed link, then **Verify**. Alternatives are **Reject** (reason required) and **Simulate (DEMO)**.
+5. Back in the act, click **Upload new evidence**, choose any small PDF, and keep the category *Original document*. It appears under Evidence.
+6. Click **Complete act**. A green panel shows journal reference **NJ-2026-000028** and the *DEMO* e-signature badge (`legally_compliant = false`), and the appointment becomes *Completed*.
+7. The **Act journal** tab is read-only. Click an entry to see its frozen snapshot; NJ-2026-000027 is a correction that supersedes 000002.
+8. Optionally, log in as **client.a@benadir.example.com** and open **Overview**: the status timeline shows appointment confirmed → identity verified → act completed.
 
 **Same flow through the API** (works today in Swagger at `/api/docs/`):
 ```
@@ -103,14 +103,14 @@ POST /api/notarial-acts/{act}/complete        → 200, journal_entry.reference =
   - The contract has **v1 and v2**, there is a milestone deadline, and messages with the client.
 
 **UI click path:**
-1. Log in as **lawyer1@benadir.example.com** and open **Lawyer workbench**.
-2. Open **MAT-2026-0004**: the conflict check shows *clear* and the responsible lawyer is Advocate Hodan. Click **Open matter** and the status becomes **open**.
-3. Open **MAT-2026-0005** and click **Close matter**. It is blocked with "1 task(s) are not done" and "1 approval(s) are not approved".
-4. Show the **Documents** folder *Contracts*, then *Exclusive Distribution Agreement* → **Version history**: v2 ("Client comments incorporated") and v1, each with a SHA-256.
-5. Log out, then log in as **lawyer2@benadir.example.com** (Senior Partner Omar).
+1. Log in as **lawyer1@benadir.example.com**. You land on the **Lawyer workbench** (deadlines, overdue tasks and the matter list).
+2. Open **MAT-2026-0004**. On **Overview**, the latest conflict check is *clear* (see the **Conflict check** tab) and the responsible lawyer is Advocate Hodan. Click **Open matter** and the status becomes **open**.
+3. Open **MAT-2026-0005** and click **Close matter**, then confirm. The blocked-action alert lists "1 task(s) are not done" and "1 approval(s) are not approved."
+4. On the **Documents** tab (folder *Contracts*), click the **v2** button on *Exclusive Distribution Agreement* to see the version history: v2 and v1, each with a SHA-256. Use **Preview** and **Download** for signed links, or **New version** to add v3.
+5. Sign out (user menu), then log in as **lawyer2@benadir.example.com** and open **My reviews & approvals**.
    - **Tasks awaiting my review**: *Prepare final agreement for signature* → **Approve**.
-   - **Approvals**: *Approve final distribution agreement (v2)* → **Approve**.
-6. Log in again as lawyer1, open MAT-2026-0005, click **Close matter** and enter closure notes. The status becomes **closed**, and **Archive** is now available.
+   - **My approvals**: *Approve final distribution agreement (v2)* → **Approve**.
+6. Log in again as lawyer1, open MAT-2026-0005 and click **Close matter** with closure notes. The status becomes **closed** and **Archive** appears.
 7. Optionally, show the **dashboard** as admin@benadir.example.com:
    - workload per staff member and the overdue task and deadline on MAT-2026-0003;
    - pending verifications and revenue (paid, refunded, net, in test mode);

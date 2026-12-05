@@ -35,7 +35,7 @@ backend/            Django project (manage.py, config/ settings, apps below), .v
   public/           /api/public/{slug}/services + appointment-requests (no auth, no models)
   tests/            pytest suite (scenarios A1–A8, security, auth)
   scripts/          setup_db.ps1
-frontend/           React app (later)
+frontend/           React app (Vite + TS + Tailwind) — see "Frontend" below
 deploy/             nginx, gunicorn/systemd, backup scripts (later)
 docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md, PROGRESS_REPORT.md
 ```
@@ -92,3 +92,12 @@ docs/               assignment.pdf, REQUIREMENTS.md, DECISIONS.md, SETUP_TODO.md
   `docs/postman_collection.json` (`python scripts/make_postman.py`) after API changes.
 - Deployment: `deploy/` + `docs/DEPLOYMENT.md` (Ubuntu 24.04, `setup_server.sh` idempotent). Shell scripts must stay LF
   (`.gitattributes`). CI: `.github/workflows/tests.yml`.
+
+## Frontend (final day)
+- `frontend/`: React 18 + TS (strict) + Vite 6 + Tailwind v4. Brand tokens ONLY in `src/theme.css` (sources: docs/BRANDING.md).
+- `src/lib/api.ts` (axios, memory access token, refresh in localStorage, single silent refresh, `ApiError` with `.missing`),
+  `src/lib/hooks.ts` (`useList`/`useOne`/`useAction` — 409s with `details.missing` feed `BlockedActionAlert`).
+- Shared components: `components/ui.tsx`, `DataTable`, `StatusPill` (one colour map), `overlays` (Modal/Drawer/ConfirmDialog/Tabs),
+  `misc` (DemoBadge, DemoBanner, BlockedActionAlert, FileUpload, Timeline), `domain` (appointment actions, document buttons, upload dialog).
+- Run: `cd frontend; npm run dev` (proxy /api → :8000). Gates: `npm run typecheck` and `npm run build` must stay clean.
+- Never add CDN assets (Nginx CSP); fonts via @fontsource; Swagger via drf-spectacular-sidecar.
