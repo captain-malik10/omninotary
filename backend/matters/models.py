@@ -185,6 +185,7 @@ class Deadline(TenantOwnedModel):
 
     class Meta:
         ordering = ["due_at"]
+        indexes = [models.Index(fields=["tenant", "status", "due_at"], name="deadline_tenant_status_due")]
 
     def __str__(self):
         return f"{self.title} ({self.due_at:%Y-%m-%d})"

@@ -1,4 +1,5 @@
-from drf_spectacular.utils import extend_schema
+from django.db.models import Count
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -31,6 +32,7 @@ from .serializers import (
 INTAKE_ROLES = (*roles.LEGAL_ROLES, roles.ASSISTANT)
 
 
+@extend_schema_view(list=extend_schema(summary="List legal matters (PDF §6)"), create=extend_schema(summary="Open intake for a new matter (PDF §6)"))
 class LegalMatterViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/matters; workflow: conflict-check → assign-lawyer → open → (submit-review) → close → archive."""
 
@@ -104,14 +106,16 @@ class LegalMatterViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     def archive(self, request, pk=None):
         return Response(self.get_serializer(services.archive_matter(request, self.get_object())).data)
 
-    @extend_schema(methods=["GET"], responses={200: MatterTaskSerializer(many=True)})
-    @extend_schema(methods=["POST"], request=MatterTaskSerializer, responses={201: MatterTaskSerializer})
+    @extend_schema(methods=["GET"], summary="List a matter's tasks (PDF §6)", responses={200: MatterTaskSerializer(many=True)})
+    @extend_schema(methods=["POST"], summary="Add a task to a matter (PDF §6)", request=MatterTaskSerializer,
+                   responses={201: MatterTaskSerializer})
     @action(detail=True, methods=["get", "post"])
     def tasks(self, request, pk=None):
         """GET/POST /api/matters/{id}/tasks"""
         matter = self.get_object()
         if request.method == "GET":
-            qs = matter.tasks.select_related("assignee").all()
+            qs = matter.tasks.select_related("assignee").annotate(n_comments=Count("comments")).order_by(
+                *MatterTask._meta.ordering)
             return Response(MatterTaskSerializer(qs, many=True, context=self.get_serializer_context()).data)
         if matter.status in (LegalMatter.Status.CLOSED, LegalMatter.Status.ARCHIVED):
             from core.exceptions import WorkflowError
@@ -169,7 +173,8 @@ class ConflictCheckViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mi
 class MatterTaskViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """Tasks across matters (filters: matter, assignee, status, overdue). Status changes via /transition and /review."""
 
-    queryset = MatterTask.objects.select_related("matter", "assignee", "reviewer")
+    queryset = MatterTask.objects.select_related("matter", "assignee", "reviewer").annotate(
+        n_comments=Count("comments")).order_by(*MatterTask._meta.ordering)  # GROUP BY drops Meta.ordering
     serializer_class = MatterTaskSerializer
     permission_classes = [IsStaff]
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]

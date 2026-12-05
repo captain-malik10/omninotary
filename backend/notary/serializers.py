@@ -18,8 +18,8 @@ class NotarialActSerializer(TenantModelSerializer):
         read_only_fields = ["status", "performed_at", "completed_at"]
         extra_kwargs = {"client": {"required": False}, "notary": {"required": False}}
 
-    def get_journal_references(self, obj):
-        return list(obj.journal_entries.order_by("sequence_number").values_list("reference", flat=True))
+    def get_journal_references(self, obj) -> list[str]:
+        return [e.reference for e in sorted(obj.journal_entries.all(), key=lambda e: e.sequence_number)]
 
     def validate_parties(self, value):
         if not isinstance(value, list) or any(not isinstance(p, dict) or not p.get("name") for p in value):

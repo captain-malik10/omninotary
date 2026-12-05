@@ -48,7 +48,7 @@ class IdentityCheckSerializer(TenantModelSerializer):
         read_only_fields = ["id_number_masked", "status", "method", "reviewer", "reviewed_at", "expires_at",
                             "rejection_reason", "is_demo", "provider_reference"]
 
-    def get_is_expired(self, obj):
+    def get_is_expired(self, obj) -> bool:
         return obj.status == IdentityCheck.Status.EXPIRED or bool(
             obj.status == IdentityCheck.Status.VERIFIED and obj.expires_at and obj.expires_at <= timezone.now())
 
@@ -84,13 +84,18 @@ class ClientSerializer(TenantModelSerializer):
             raise serializers.ValidationError({"company_name": "Business clients need a company name."})
         return attrs
 
-    def get_latest_identity_check(self, obj):
-        check = obj.identity_checks.order_by("-created_at", "-id").first()
+    def get_latest_identity_check(self, obj) -> dict:
+        # Uses the ordered prefetch from ClientViewSet (no per-row query); falls back to a query otherwise.
+        checks = getattr(obj, "checks_desc", None)
+        if checks is not None:
+            check = checks[0] if checks else None
+        else:
+            check = obj.identity_checks.order_by("-created_at", "-id").first()
         if not check:
             return None
         return {"id": check.id, "status": check.status, "id_type": check.id_type, "expires_at": check.expires_at,
                 "reviewed_at": check.reviewed_at}
 
-    def get_matters(self, obj):
-        return [{"id": m.id, "matter_number": m.matter_number, "title": m.title, "status": m.status}
-                for m in obj.matters.all().order_by("-created_at")[:50]]
+    def get_matters(self, obj) -> list[dict]:
+        matters = sorted(obj.matters.all(), key=lambda m: m.created_at, reverse=True)[:50]
+        return [{"id": m.id, "matter_number": m.matter_number, "title": m.title, "status": m.status} for m in matters]

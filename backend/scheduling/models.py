@@ -110,7 +110,10 @@ class Appointment(TenantOwnedModel):
 
     class Meta:
         ordering = ["start_at"]
-        indexes = [models.Index(fields=["tenant", "status", "start_at"])]
+        indexes = [
+            models.Index(fields=["tenant", "status", "start_at"]),
+            models.Index(fields=["tenant", "notary", "start_at"], name="appt_tenant_notary_start"),  # calendar per notary
+        ]
         constraints = [
             models.CheckConstraint(condition=Q(end_at__gt=models.F("start_at")), name="appointment_end_after_start"),
             # A1: no double-booking — confirmed/rescheduled appointments of one notary may not overlap.

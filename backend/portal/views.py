@@ -97,7 +97,8 @@ class PortalAppointmentViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Appointment.objects.none()
-        return Appointment.objects.filter(client=self.client).select_related("service", "notary").order_by("-start_at")
+        return (Appointment.objects.filter(client=self.client).select_related("client", "service", "notary", "office")
+                .order_by("-start_at"))
 
     @extend_schema(request=AppointmentCreateSerializer, responses={201: AppointmentSerializer})
     def create(self, request):
@@ -124,7 +125,8 @@ class PortalMatterViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return LegalMatter.objects.none()
-        return LegalMatter.objects.filter(client=self.client).order_by("-created_at")
+        return (LegalMatter.objects.filter(client=self.client).select_related("responsible_lawyer")
+                .prefetch_related("deadlines").order_by("-created_at"))
 
 
 class PortalInvoiceViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
@@ -133,7 +135,7 @@ class PortalInvoiceViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return Invoice.objects.none()
-        return (Invoice.objects.filter(client=self.client).exclude(status=Invoice.Status.DRAFT)
+        return (Invoice.objects.filter(client=self.client).exclude(status=Invoice.Status.DRAFT).select_related("client")
                 .prefetch_related("lines", "payments").order_by("-created_at"))
 
     @extend_schema(request=PaySerializer, responses={201: PaymentSerializer})
@@ -194,7 +196,7 @@ class PortalDocumentRequestViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return DocumentRequest.objects.none()
-        return DocumentRequest.objects.filter(client=self.client).order_by("-created_at")
+        return DocumentRequest.objects.filter(client=self.client).select_related("client").order_by("-created_at")
 
     @extend_schema(request={"multipart/form-data": {"type": "object", "properties": {
         "file": {"type": "string", "format": "binary"}}}}, responses={200: DocumentRequestSerializer})
@@ -261,7 +263,8 @@ class PortalIdentityCheckViewSet(PortalMixin, viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return IdentityCheck.objects.none()
-        return IdentityCheck.objects.filter(client=self.client).order_by("-created_at")
+        return (IdentityCheck.objects.filter(client=self.client).select_related("client", "reviewer")
+                .order_by("-created_at"))
 
     @extend_schema(request={"multipart/form-data": IdentityCheckSerializer}, responses={201: IdentityCheckSerializer})
     def create(self, request):

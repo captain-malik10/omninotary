@@ -28,11 +28,12 @@ class LegalMatterSerializer(TenantModelSerializer):
         read_only_fields = ["matter_number", "status", "opened_at", "closed_at", "archived_at", "closure_notes",
                             "responsible_lawyer"]
 
-    def get_latest_conflict_check(self, obj):
-        c = obj.conflict_checks.order_by("-created_at", "-id").first()
+    def get_latest_conflict_check(self, obj) -> dict:
+        checks = sorted(obj.conflict_checks.all(), key=lambda x: (x.created_at, x.id), reverse=True)
+        c = checks[0] if checks else None
         return {"id": c.id, "status": c.status, "hits": len(c.results or []), "created_at": c.created_at} if c else None
 
-    def get_task_counts(self, obj):
+    def get_task_counts(self, obj) -> dict[str, int]:
         counts = {s: 0 for s, _ in MatterTask.Status.choices}
         for t in obj.tasks.all():
             counts[t.status] += 1
@@ -51,9 +52,10 @@ class ClientMatterSerializer(serializers.ModelSerializer):
         fields = ["id", "matter_number", "title", "category", "status", "description", "responsible_lawyer_name",
                   "opened_at", "closed_at", "deadlines", "created_at"]
 
-    def get_deadlines(self, obj):
+    def get_deadlines(self, obj) -> list[dict]:
+        rows = [d for d in obj.deadlines.all() if d.kind in ("hearing", "milestone")]
         return [{"title": d.title, "kind": d.kind, "due_at": d.due_at, "status": d.status}
-                for d in obj.deadlines.filter(kind__in=["hearing", "milestone"]).order_by("due_at")]
+                for d in sorted(rows, key=lambda d: d.due_at)]
 
 
 class ConflictCheckSerializer(TenantModelSerializer):
@@ -84,7 +86,7 @@ class TaskCommentSerializer(TenantModelSerializer):
 class MatterTaskSerializer(TenantModelSerializer):
     assignee_name = serializers.CharField(source="assignee.full_name", read_only=True, default=None)
     is_overdue = serializers.SerializerMethodField()
-    comments_count = serializers.IntegerField(source="comments.count", read_only=True)
+    comments_count = serializers.SerializerMethodField()
 
     class Meta:
         model = MatterTask
@@ -95,7 +97,12 @@ class MatterTaskSerializer(TenantModelSerializer):
         read_only_fields = ["status", "priority_rank", "reviewed_at", "completed_at", "created_by"]
         extra_kwargs = {"matter": {"required": False}}
 
-    def get_is_overdue(self, obj):
+    def get_comments_count(self, obj) -> int:
+        # Annotated by the views (n_comments) to avoid one COUNT query per task.
+        n = getattr(obj, "n_comments", None)
+        return n if n is not None else obj.comments.count()
+
+    def get_is_overdue(self, obj) -> bool:
         from django.utils import timezone
 
         return bool(obj.due_date and obj.status != MatterTask.Status.DONE and obj.due_date < timezone.localdate())

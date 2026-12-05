@@ -110,6 +110,7 @@ class NotaryJournalEntry(TenantOwnedModel):
     class Meta:
         ordering = ["sequence_number"]
         verbose_name_plural = "notary journal entries"
+        indexes = [models.Index(fields=["tenant", "sequence_number"], name="journal_tenant_seq")]
         constraints = [
             models.UniqueConstraint(fields=["tenant", "reference"], name="uniq_journal_reference_per_tenant"),
             models.CheckConstraint(

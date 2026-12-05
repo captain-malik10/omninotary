@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from clients.models import Client
@@ -29,8 +30,10 @@ class DocumentSerializer(TenantModelSerializer):
                   "created_at", "updated_at"]
         read_only_fields = ["current_version_number", "uploaded_by", "client", "matter", "act", "appointment"]
 
+    @extend_schema_field(DocumentVersionSerializer(allow_null=True))
     def get_latest_version(self, obj):
-        v = obj.versions.order_by("-version_number").first()
+        versions = sorted(obj.versions.all(), key=lambda x: x.version_number, reverse=True)
+        v = versions[0] if versions else None
         return DocumentVersionSerializer(v).data if v else None
 
 

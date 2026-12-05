@@ -90,7 +90,7 @@ class DocumentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.Re
     """POST /api/documents/upload, GET /api/documents/{id}/versions, signed download/preview URLs.
     Search: ?search= (title), ?tag=, ?category=, ?folder=, ?client=, ?matter=."""
 
-    queryset = Document.objects.select_related("client", "matter", "act").prefetch_related("versions")
+    queryset = Document.objects.select_related("client", "matter", "act").prefetch_related("versions__uploaded_by")
     serializer_class = DocumentSerializer
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     http_method_names = ["get", "post", "patch", "head", "options"]
@@ -110,7 +110,8 @@ class DocumentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.Re
             qs = qs.filter(tags__contains=[tag.lower()])
         return qs
 
-    @extend_schema(request={"multipart/form-data": DocumentUploadSerializer}, responses={201: DocumentSerializer})
+    @extend_schema(summary="Upload a document or a new version (PDF §6)",
+                   request={"multipart/form-data": DocumentUploadSerializer}, responses={201: DocumentSerializer})
     @action(detail=False, methods=["post"], parser_classes=[MultiPartParser, FormParser])
     def upload(self, request):
         s = DocumentUploadSerializer(data=request.data, context=self.get_serializer_context())
@@ -120,7 +121,7 @@ class DocumentViewSet(TenantScopedViewSetMixin, mixins.ListModelMixin, mixins.Re
         data["version"] = DocumentVersionSerializer(version).data
         return Response(data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(responses={200: DocumentVersionSerializer(many=True)})
+    @extend_schema(summary="Version history of a document (PDF §6)", responses={200: DocumentVersionSerializer(many=True)})
     @action(detail=True, methods=["get"])
     def versions(self, request, pk=None):
         doc = self.get_object()
@@ -235,7 +236,7 @@ class TemplateViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
 class DocumentRequestViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """Requested uploads: staff ask a client for a document; the client fulfils it by uploading."""
 
-    queryset = DocumentRequest.objects.select_related("client", "fulfilled_document")
+    queryset = DocumentRequest.objects.select_related("client", "fulfilled_document", "requested_by")
     serializer_class = DocumentRequestSerializer
     client_lookup = "client__portal_user"
     action_permissions = {"list": [HasAnyRole(*roles.STAFF_ROLES, roles.CLIENT)],

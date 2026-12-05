@@ -1,4 +1,5 @@
-from drf_spectacular.utils import extend_schema
+from django.db.models import Prefetch
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -14,10 +15,14 @@ from .models import Client, ClientConsent, IdentityCheck
 from .serializers import ClientConsentSerializer, ClientSerializer, IdentityCheckSerializer, IdentityReviewSerializer
 
 
+@extend_schema_view(list=extend_schema(summary="List clients (PDF §6 GET /api/clients)"), create=extend_schema(summary="Create a client (PDF §6 POST /api/clients)"))
 class ClientViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/clients — intake & profiles (staff). Clients see only their own profile."""
 
-    queryset = Client.objects.prefetch_related("consents").order_by("full_name")
+    queryset = Client.objects.prefetch_related(
+        "consents", "matters",
+        Prefetch("identity_checks", queryset=IdentityCheck.objects.order_by("-created_at", "-id"), to_attr="checks_desc"),
+    ).order_by("full_name")
     serializer_class = ClientSerializer
     client_lookup = "portal_user"
     action_permissions = {
@@ -85,7 +90,8 @@ class IdentityCheckViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mi
         )
         return Response(self.get_serializer(check).data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(request=IdentityReviewSerializer, responses={200: IdentityCheckSerializer})
+    @extend_schema(summary="Review an identity check: verify / reject / simulate (PDF §6)",
+                   request=IdentityReviewSerializer, responses={200: IdentityCheckSerializer})
     @action(detail=True, methods=["post"])
     def review(self, request, pk=None):
         check = self.get_object()

@@ -1,5 +1,5 @@
 import django_filters
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -20,6 +20,7 @@ from .serializers import (
 )
 
 
+@extend_schema_view(list=extend_schema(summary="List notarial acts (PDF §6)"), create=extend_schema(summary="Create a notarial act (PDF §6)"))
 class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     """GET/POST /api/notarial-acts, POST /api/notarial-acts/{id}/complete, /corrections, /start, /cancel."""
 
@@ -47,7 +48,8 @@ class NotarialActViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
             raise WorkflowError("act_locked", "Completed or cancelled acts cannot be edited; record a correction.")
         super().perform_update(serializer)
 
-    @extend_schema(request=None, responses={200: NotarialActSerializer})
+    @extend_schema(summary="Complete an act — 409 lists every missing item (PDF §6)", request=None,
+                   responses={200: NotarialActSerializer})
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         act, entry = services.complete_act(request, self.get_object())
@@ -102,7 +104,7 @@ class NotaryJournalEntryViewSet(TenantScopedViewSetMixin, viewsets.ReadOnlyModel
 
 class SignatureRecordViewSet(TenantScopedViewSetMixin, mixins.CreateModelMixin, mixins.ListModelMixin,
                              mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    queryset = SignatureRecord.objects.all()
+    queryset = SignatureRecord.objects.select_related("act", "document", "signer_user")
     serializer_class = SignatureRecordSerializer
     action_permissions = {"list": [IsStaff], "retrieve": [IsStaff], "*": [HasAnyRole(*roles.NOTARY_ROLES)]}
     filterset_fields = ["act", "document", "signature_type", "is_demo", "legally_compliant"]
