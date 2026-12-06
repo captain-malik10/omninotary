@@ -12,7 +12,7 @@
 | Lawyer | `lawyer1@benadir.example.com` |
 | Client | `client.d@benadir.example.com` |
 
-> **The first load may take about 1 minute.** The free hosting wakes up after a period without traffic. All data is synthetic and every integration is a demo or test mode.
+> **The site is kept awake about 21 hours a day.** A Cloudflare cron pings it every 10 minutes, except 02:00–04:59 UTC (05:00–07:59 in Mogadishu/Nairobi, evening in the US). Within that window, the first load may take about 1 minute while the free hosting wakes up. All data is synthetic and every integration is a demo or test mode.
 
 Hosting: Cloudflare Worker (app + `/api` proxy) → Render (Django API) → Supabase PostgreSQL. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

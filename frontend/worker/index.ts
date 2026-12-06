@@ -3,7 +3,8 @@
  *
  * One public origin (https://<name>.<account>.workers.dev):
  *  - static React build (dist/) with SPA fallback is served by the Workers Assets binding (wrangler.toml);
- *  - /api/*, /admin/*, /static/* are proxied server-side to the Django backend on Render (API_ORIGIN).
+ *  - /api/*, /admin/*, /static/* are proxied server-side to the Django backend on Render (API_ORIGIN);
+ *  - scheduled() (cron in wrangler.toml) pings the backend every 10 minutes so Render does not sleep (D82).
  * The browser never talks to onrender.com, so there is no CORS and the SPA keeps using relative /api.
  *
  * Forwarding: method, headers and body are passed through. X-Forwarded-For is OVERWRITTEN with the visitor IP
@@ -15,6 +16,48 @@
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   API_ORIGIN: string;
+}
+
+// Minimal Workers runtime types (no @cloudflare/workers-types dependency).
+interface ScheduledController {
+  cron: string;
+  scheduledTime: number;
+}
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
+const KEEPALIVE_PATH = "/api/public/benadir";
+const KEEPALIVE_TIMEOUT_MS = 60_000; // a Render cold start takes up to ~1 minute
+
+/** One keep-awake request; resolves to the HTTP status or an error string, never throws. */
+async function pingOnce(url: string): Promise<number | string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), KEEPALIVE_TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { headers: { "user-agent": "omninotary-keepalive" }, signal: controller.signal });
+    await r.body?.cancel();
+    return r.status;
+  } catch (e) {
+    return e instanceof Error ? e.name : "error";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Cron keep-awake (DECISIONS D82): GET the backend directly, one retry, log the outcome, never throw. */
+export async function keepAwake(env: Env, cron = "manual"): Promise<void> {
+  try {
+    const url = `${env.API_ORIGIN}${KEEPALIVE_PATH}`;
+    let status = await pingOnce(url);
+    if (status !== 200) {
+      console.log(`keepalive ${cron}: first attempt ${status}, retrying`);
+      status = await pingOnce(url);
+    }
+    console.log(`keepalive ${cron}: ${url} -> ${status}`);
+  } catch (e) {
+    console.log(`keepalive ${cron}: unexpected ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 const PROXY_PATHS = [/^\/api(\/|$)/, /^\/admin(\/|$)/, /^\/static\//];
@@ -87,5 +130,9 @@ export default {
     if (/^\/media(\/|$)/.test(url.pathname)) return errorResponse(404, "not_found", "Not found.");
     if (isProxied(url.pathname)) return proxy(request, url, env);
     return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(keepAwake(env, controller.cron));
   },
 };

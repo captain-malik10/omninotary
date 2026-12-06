@@ -279,14 +279,28 @@ npx wrangler dev --var API_ORIGIN:http://127.0.0.1:8000
 This uses a local backend. Run waitress with `--no-clear-untrusted-proxy-headers` so the `X-Forwarded-*` headers reach Django, like gunicorn does on Render.
 
 ### d) Limits of the free tiers
-- **Cold starts:** Render free services **sleep after 15 minutes without traffic**. The first request after that takes **about 1 minute** while the service wakes up; the Worker simply waits for it. Open the site a minute before a demo.
+- **Cold starts:** Render free services **sleep after 15 minutes without traffic**. The first request after that takes **about 1 minute** while the service wakes up; the Worker simply waits for it. The keep-awake schedule below prevents this for about 21 hours a day.
 - **Supabase:** free projects are **paused after about a week of inactivity**. Restore them from the Supabase dashboard. The database limit is 500 MB, which is plenty for the demo. Document files count toward it; uploads are capped at 10 MB.
 - **Keep-alive (GitHub Action):** `.github/workflows/keepalive.yml` runs **every day at 06:00 UTC** and can be started by hand (GitHub → **Actions** → **keepalive** → **Run workflow**).
   - **What it does:** it requests `https://omninotary.codebymalik.workers.dev/api/public/benadir` and retries for up to 3 minutes to allow for a cold start. The run fails (red ✗, and GitHub emails you) if the site never returns 200.
   - **Why:** the request goes through the Worker to Render, and the endpoint runs a database query. The Supabase project therefore gets daily activity and is never paused, and the daily ping also checks that the whole chain still works.
   - **Limits:**
-    - It doesn't stop Render's 15-minute sleep, so the first visit after a quiet period still takes about 1 minute.
+    - On its own, one ping a day doesn't stop Render's 15-minute sleep; the keep-awake schedule below handles that.
     - GitHub disables scheduled workflows after **60 days without commits** in the repository. Re-enable it under Actions if that happens.
+
+### e) Keep-awake schedule (Cloudflare Cron Trigger)
+Reviewers are in the US, Kenya and Somalia, so the site should answer instantly at almost any hour (DECISIONS D82).
+
+- **Cron:** `frontend/wrangler.toml` → `[triggers] crons = ["*/10 0-1,5-23 * * *"]`. Every 10 minutes, the Worker's `scheduled()` handler sends `GET <API_ORIGIN>/api/public/benadir` directly to Render, with a 60-second timeout and one retry. It logs the status and never throws. Render never reaches its 15-minute idle limit, and Supabase gets activity all day.
+- **Quiet window:** **02:00–04:59 UTC**, which is 05:00–07:59 in Mogadishu/Nairobi and evening in the US. In that window Render may go to sleep, and the first visit afterwards takes about 1 minute.
+- **Hours budget:** about 21 h/day ≈ **640–650 Render instance-hours a month**. Render free gives **750 h/month per workspace**, and that budget is **shared with the chatbot backend** in the same workspace. Running 24/7 (~744 h) would use up the whole allowance, and Render would suspend free services for the rest of the month. That is why this schedule is deliberately not 24/7. The chatbot backend has roughly 100 h/month left, so it must be allowed to sleep.
+- **How to switch to 24/7:** only if the chatbot moves to another Render workspace or the plan is upgraded. Set `crons = ["*/10 * * * *"]` in `frontend/wrangler.toml`, then run `cd frontend; npx wrangler deploy`. To stop keep-awake, remove the `[triggers]` block and deploy again; the daily GitHub health check stays.
+- **Check that it runs:** Cloudflare dashboard → **Workers & Pages** → `omninotary` → **Logs**, or run `npx wrangler tail omninotary`. Each run logs `keepalive */10 0-1,5-23 * * *: …/api/public/benadir -> 200`.
+- **Test it locally:**
+  ```powershell
+  npx wrangler dev --test-scheduled --var API_ORIGIN:<origin>
+  ```
+  Then `POST http://127.0.0.1:8787/cdn-cgi/handler/scheduled?cron=*/10+*+*+*+*`. In this Wrangler version the classic `/__scheduled` path is served by the static-assets layer.
 - **Monthly quotas:** Render free gives 750 instance hours per month, and Cloudflare Workers free gives 100,000 requests per day. Requests for static assets don't run the Worker.
 - **Not production:** this is a demo setup. A real firm needs paid plans, object storage for files, database backups/PITR and its own domain. See the VPS guide above.
 
