@@ -1,0 +1,40 @@
+name: keepalive
+
+# Daily request to the live demo (DECISIONS D81): wakes the Render free service and runs a database query on the
+# Supabase free project, so the project is never paused for inactivity. Fails if the site never answers 200.
+on:
+  schedule:
+    - cron: "0 6 * * *" # every day at 06:00 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: https://omninotary.codebymalik.workers.dev/api/public/benadir
+    steps:
+      - name: Request the live API (retry up to 3 minutes for a cold start)
+        run: |
+          deadline=$(( $(date +%s) + 180 ))
+          attempt=0
+          while :; do
+            attempt=$((attempt + 1))
+            code=$(curl -s -o /dev/null -m 30 -w "%{http_code}" "$URL" || echo "000")
+            echo "attempt $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Live demo is up."
+              exit 0
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::$URL did not return 200 within 3 minutes (last status $code)."
+              exit 1
+            fi
+            sleep 15
+          done

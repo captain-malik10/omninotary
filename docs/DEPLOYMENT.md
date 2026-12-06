@@ -281,6 +281,12 @@ This uses a local backend. Run waitress with `--no-clear-untrusted-proxy-headers
 ### d) Limits of the free tiers
 - **Cold starts:** Render free services **sleep after 15 minutes without traffic**. The first request after that takes **about 1 minute** while the service wakes up; the Worker simply waits for it. Open the site a minute before a demo.
 - **Supabase:** free projects are **paused after about a week of inactivity**. Restore them from the Supabase dashboard. The database limit is 500 MB, which is plenty for the demo. Document files count toward it; uploads are capped at 10 MB.
+- **Keep-alive (GitHub Action):** `.github/workflows/keepalive.yml` runs **every day at 06:00 UTC** and can be started by hand (GitHub → **Actions** → **keepalive** → **Run workflow**).
+  - **What it does:** it requests `https://omninotary.codebymalik.workers.dev/api/public/benadir` and retries for up to 3 minutes to allow for a cold start. The run fails (red ✗, and GitHub emails you) if the site never returns 200.
+  - **Why:** the request goes through the Worker to Render, and the endpoint runs a database query. The Supabase project therefore gets daily activity and is never paused, and the daily ping also checks that the whole chain still works.
+  - **Limits:**
+    - It doesn't stop Render's 15-minute sleep, so the first visit after a quiet period still takes about 1 minute.
+    - GitHub disables scheduled workflows after **60 days without commits** in the repository. Re-enable it under Actions if that happens.
 - **Monthly quotas:** Render free gives 750 instance hours per month, and Cloudflare Workers free gives 100,000 requests per day. Requests for static assets don't run the Worker.
 - **Not production:** this is a demo setup. A real firm needs paid plans, object storage for files, database backups/PITR and its own domain. See the VPS guide above.
 
