@@ -1,8 +1,8 @@
 # OmniNotary & Legal Services — OmniTeckno Full-Stack Developer Challenge (Project 17)
 
 ## Live demo
-- **App:** https://omninotary.snuchatbot.workers.dev
-- **API docs (Swagger):** https://omninotary.snuchatbot.workers.dev/api/docs/
+- **App:** https://omninotary.codebymalik.workers.dev
+- **API docs (Swagger):** https://omninotary.codebymalik.workers.dev/api/docs/
 - **Demo accounts:** all listed in [docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md), and every account uses the password **`Demo@12345`**. Examples:
 
 | Role | Email |

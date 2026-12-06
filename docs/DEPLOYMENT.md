@@ -182,15 +182,15 @@ The app runs without this PC, on free tiers only (DECISIONS D79).
 
 | What | URL |
 |------|-----|
-| App (Cloudflare Worker) | https://omninotary.snuchatbot.workers.dev |
-| Swagger | https://omninotary.snuchatbot.workers.dev/api/docs/ |
+| App (Cloudflare Worker) | https://omninotary.codebymalik.workers.dev |
+| Swagger | https://omninotary.codebymalik.workers.dev/api/docs/ |
 | API origin (Render; browsers never call it directly) | https://omninotary-api-fsp5.onrender.com |
 | Database | Supabase project in eu-central-1; Session pooler `aws-0-eu-central-1.pooler.supabase.com:5432` |
 
 The Render service runs in **Oregon (us-west)**. It was created through the Render connector, which didn't use `region: frankfurt` from `render.yaml`. Warm API calls through the Worker take about 230 ms. To cut the cross-Atlantic database round trips, recreate the service in Frankfurt later; Render can't move an existing service.
 
 ```
-Browser ──HTTPS──▶ Cloudflare Worker  omninotary.snuchatbot.workers.dev   (frontend/wrangler.toml, frontend/worker/index.ts)
+Browser ──HTTPS──▶ Cloudflare Worker  omninotary.codebymalik.workers.dev   (frontend/wrangler.toml, frontend/worker/index.ts)
                     ├─ /, /assets, deep links → React build (Workers static assets, SPA fallback)
                     ├─ /media/*              → 404 (files only via signed /api/files/<token>)
                     └─ /api/*, /admin/*, /static/* ──HTTPS──▶ Render web service omninotary-api-fsp5.onrender.com  (render.yaml)
@@ -264,9 +264,9 @@ On a paid instance, run `python manage.py reset_demo --yes --reseed` in the **Sh
    ```powershell
    npx wrangler deploy       # runs `npm run build` first, then uploads dist/ + the Worker
    ```
-   On the first deploy, Wrangler may ask you to register a `workers.dev` subdomain for your account (any free name). It prints the URL, `https://omninotary.<your-subdomain>.workers.dev`. **This project: `https://omninotary.snuchatbot.workers.dev`** (the account already had the `snuchatbot` subdomain).
+   On the first deploy, Wrangler may ask you to register a `workers.dev` subdomain for your account (any free name). It prints the URL, `https://omninotary.<your-subdomain>.workers.dev`. **This project: `https://omninotary.codebymalik.workers.dev`** (account subdomain `codebymalik`).
 5. Open that URL and sign in with a demo account (`docs/DEMO_ACCOUNTS.md`, password `Demo@12345`).
-6. Optional: in Render → `omninotary-api` → **Environment**, add `FRONTEND_URL=https://omninotary.snuchatbot.workers.dev`, so links in (console) emails point at the app. Save; Render redeploys.
+6. Optional: in Render → `omninotary-api` → **Environment**, add `FRONTEND_URL=https://omninotary.codebymalik.workers.dev`, so links in (console) emails point at the app. Save; Render redeploys.
 
 **Updating later:**
 - **Backend:** push to GitHub; Render auto-deploys.
